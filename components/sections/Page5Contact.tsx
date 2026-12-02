@@ -201,7 +201,7 @@ function ContactForm() {
   );
 }
 
-export function Page5Contact({ onNavigate: _onNavigate }: Page5ContactProps = {}) {
+export function Page5Contact({}: Page5ContactProps = {}) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   // SWR for automated deduping, caching, and revalidation directly from API
@@ -264,10 +264,14 @@ export function Page5Contact({ onNavigate: _onNavigate }: Page5ContactProps = {}
     const safeLink = safeExternalUrl(freq.link);
     if (safeLink) {
       window.open(safeLink, '_blank', 'noopener,noreferrer');
-    } else if (freq.id === 'email') {
-      window.location.href = `mailto:${freq.value}`;
+      return;
+    }
+    const cleanValue = freq.value.replace(/[\r\n]/g, '').trim();
+    if (!cleanValue) return;
+    if (freq.id === 'email') {
+      window.location.assign(`mailto:${cleanValue}`);
     } else if (freq.id === 'phone') {
-      window.location.href = `tel:${freq.value}`;
+      window.location.assign(`tel:${cleanValue}`);
     }
   };
 

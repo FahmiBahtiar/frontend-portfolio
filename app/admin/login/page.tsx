@@ -3,19 +3,14 @@
 import { signIn } from 'next-auth/react';
 import { useEffect, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion } from 'motion/react';
 import { Plane, Lock, AlertCircle, X } from 'lucide-react';
 
 function ErrorAlert() {
   const searchParams = useSearchParams();
   const error = searchParams.get('error');
-  const [showError, setShowError] = useState(false);
-
-  useEffect(() => {
-    if (error) {
-      setShowError(true);
-    }
-  }, [error]);
+  const [dismissedError, setDismissedError] = useState<string | null>(null);
+  const showError = Boolean(error) && dismissedError !== error;
 
   const getErrorMessage = () => {
     switch (error) {
@@ -59,7 +54,7 @@ function ErrorAlert() {
           </div>
           <button
             type="button"
-            onClick={() => setShowError(false)}
+            onClick={() => setDismissedError(error)}
             aria-label="Dismiss error"
             className="text-red-600 hover:text-red-800 transition-colors cursor-pointer"
           >

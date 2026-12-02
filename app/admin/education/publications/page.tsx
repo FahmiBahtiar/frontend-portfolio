@@ -16,6 +16,7 @@ import {
 import { toast } from 'sonner';
 import { EducationService } from '@/lib/services/education';
 import type { Publication } from '@/lib/types/admin';
+import { safeExternalUrl } from '@/lib/safe-url';
 import { DeleteDialog } from '@/components/admin/DeleteDialog';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -585,26 +586,36 @@ export default function PublicationsAdminPage() {
                 )}
 
                 <div className="flex items-center gap-3 text-xs">
-                  {pub.doi && (
-                    <a
-                      href={pub.doi.startsWith('http') ? pub.doi : `https://doi.org/${pub.doi}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-[#0891b2] hover:underline flex items-center gap-1 font-medium"
-                    >
-                      DOI: {pub.doi} <ExternalLink className="w-3 h-3" strokeWidth={1.5} />
-                    </a>
-                  )}
-                  {pub.pdfUrl && (
-                    <a
-                      href={pub.pdfUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-[#0891b2] hover:underline flex items-center gap-1 font-medium"
-                    >
-                      Download PDF <FileText className="w-3 h-3" strokeWidth={1.5} />
-                    </a>
-                  )}
+                  {(() => {
+                    const safeDoiUrl = pub.doi
+                      ? safeExternalUrl(pub.doi.startsWith('http') ? pub.doi : `https://doi.org/${pub.doi}`)
+                      : undefined;
+                    const safePdfUrl = safeExternalUrl(pub.pdfUrl);
+                    return (
+                      <>
+                        {safeDoiUrl && (
+                          <a
+                            href={safeDoiUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-[#0891b2] hover:underline flex items-center gap-1 font-medium"
+                          >
+                            DOI: {pub.doi} <ExternalLink className="w-3 h-3" strokeWidth={1.5} />
+                          </a>
+                        )}
+                        {safePdfUrl && (
+                          <a
+                            href={safePdfUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-[#0891b2] hover:underline flex items-center gap-1 font-medium"
+                          >
+                            Download PDF <FileText className="w-3 h-3" strokeWidth={1.5} />
+                          </a>
+                        )}
+                      </>
+                    );
+                  })()}
                 </div>
               </div>
 

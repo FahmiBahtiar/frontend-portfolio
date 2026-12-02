@@ -176,8 +176,11 @@ export default function AchievementsPage() {
 
   const handleEdit = (achievement: Achievement) => {
     setEditingAchievement(achievement);
-    const achievementData = achievement as Achievement & { _id?: string; __v?: number };
-    const { _id, __v, createdAt, updatedAt, ...cleanAchievement } = achievementData;
+    const cleanAchievement = Object.fromEntries(
+      Object.entries(achievement).filter(
+        ([key]) => !['_id', '__v', 'createdAt', 'updatedAt'].includes(key)
+      )
+    ) as Partial<Achievement>;
     setFormData({
       ...cleanAchievement,
       certificateUrl: achievement.certificateUrl || '',
@@ -192,7 +195,11 @@ export default function AchievementsPage() {
     setSaving(true);
 
     try {
-      const { id, createdAt, updatedAt, ...dataToSend } = formData;
+      const dataToSend = Object.fromEntries(
+        Object.entries(formData).filter(
+          ([key]) => !['id', 'createdAt', 'updatedAt'].includes(key)
+        )
+      ) as Partial<Achievement>;
       if (!dataToSend.certificateUrl || dataToSend.certificateUrl.trim() === '') {
         delete dataToSend.certificateUrl;
       }

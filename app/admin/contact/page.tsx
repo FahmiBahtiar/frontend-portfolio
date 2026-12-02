@@ -76,8 +76,11 @@ export default function ContactPage() {
 
     try {
       if (editingContact) {
-        const { id, createdAt, updatedAt, isActive, __v, ...updateData } =
-          formData as Partial<ContactFrequency> & { isActive?: boolean; __v?: number };
+        const updateData = Object.fromEntries(
+          Object.entries(formData).filter(
+            ([key]) => !['id', 'createdAt', 'updatedAt', 'isActive', '__v'].includes(key)
+          )
+        );
         const response = await fetch(`/api/admin/contact-info/${editingContact.id}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },

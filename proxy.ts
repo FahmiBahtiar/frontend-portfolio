@@ -107,18 +107,22 @@ function buildCsp(nonce: string): string {
   return [
     "default-src 'self'",
     scriptSrc,
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com",
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self'",
     "img-src 'self' data: blob: https:",
     `connect-src ${connectSources.join(' ')}`,
     "media-src 'self' https:",
     "frame-src 'self'",
+    "frame-ancestors 'self'",
     "worker-src 'self' blob:",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
   ].join('; ');
 }
+
+const TRUSTED_TYPES_REPORT_ONLY =
+  "require-trusted-types-for 'script'; trusted-types nextjs nextjs#bundler default";
 
 export async function proxy(request: NextRequest, event?: NextFetchEvent) {
   const { pathname } = request.nextUrl;
@@ -139,6 +143,12 @@ export async function proxy(request: NextRequest, event?: NextFetchEvent) {
   // Attach the CSP to any response we return.
   const withCsp = <T extends NextResponse>(response: T): T => {
     response.headers.set('Content-Security-Policy', csp);
+    if (isProd) {
+      response.headers.set(
+        'Content-Security-Policy-Report-Only',
+        TRUSTED_TYPES_REPORT_ONLY,
+      );
+    }
     return response;
   };
   const forward = () =>
@@ -192,7 +202,7 @@ export async function proxy(request: NextRequest, event?: NextFetchEvent) {
   if (pathname.startsWith('/admin') && pathname !== '/admin/login') {
     const session = await auth();
 
-    if (!session) {
+    if (!session?.user?.email) {
       const loginUrl = new URL('/admin/login', request.url);
       return withCsp(NextResponse.redirect(loginUrl));
     }

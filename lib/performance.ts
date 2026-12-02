@@ -6,25 +6,19 @@ interface WebVitalsMetric {
   id: string;
 }
 
-export const reportWebVitals = (metric: WebVitalsMetric) => {
+export const reportWebVitals = (_metric: WebVitalsMetric) => {
   // Send to analytics in production
   if (process.env.NODE_ENV === 'production') {
     // Example: Send to Google Analytics, Vercel Analytics, etc.
-    const { name, value, id } = metric;
-    
-    // You can send to your analytics service here
-    // Example: window.gtag?.('event', name, metric_id: id });
+    void _metric;
   }
 };
 
 // Measure component render time
-export const measurePerformance = (componentName: string, callback: () => void) => {
+export const measurePerformance = (_componentName: string, callback: () => void) => {
   if (typeof window === 'undefined') return callback();
-  
-  const start = performance.now();
+
   callback();
-  const end = performance.now();
-  
 };
 
 // Debounce helper for scroll/resize events

@@ -28,7 +28,7 @@ interface Page2PortfolioProps {
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-export function Page2Portfolio({ onNavigate: _onNavigate }: Page2PortfolioProps = {}) {
+export function Page2Portfolio({}: Page2PortfolioProps = {}) {
   const { data: passions = [], isLoading: passionsLoading, error: passionsError } = useSWR(
     'passions',
     () => AboutService.getPassions()
