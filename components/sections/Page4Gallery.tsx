@@ -1,19 +1,33 @@
 'use client';
 
-import { useState, useMemo, useCallback, useEffect } from 'react';
+import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { AviationHUD } from '@/components/features/AviationHUD';
 import { CockpitCarousel } from '@/components/features/CockpitCarousel';
 import { FlightDataCard } from '@/components/features/FlightDataCard';
 import { useGallery } from '@/lib/hooks/useGallery';
 import { cld } from '@/lib/cloudinary';
-import { Loader2, AlertTriangle, ShieldAlert } from 'lucide-react';
+import { Loader2, AlertTriangle, ShieldAlert, X } from 'lucide-react';
 
-export function PageGallery() {
+interface PageGalleryProps {
+  onClose?: () => void;
+}
+
+export function PageGallery({ onClose }: PageGalleryProps = {}) {
   const [currentIndex, setCurrentIndex] = useState(0);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
 
   // Use optimized gallery hook with automatic caching
   const { photos: missionPhotos, isLoading, isError } = useGallery();
+
+  useEffect(() => {
+    if (closeBtnRef.current) {
+      closeBtnRef.current.focus();
+    } else {
+      sectionRef.current?.focus();
+    }
+  }, [isLoading, isError, missionPhotos.length]);
 
   // Memoize current data to prevent unnecessary recalculations. The full-bleed
   // background is a raw Cloudinary URL, so route it through cld() for an
@@ -51,7 +65,7 @@ export function PageGallery() {
       const src = missionPhotos[index]?.image;
       if (src) {
         const img = new Image();
-        img.src = src;
+        img.src = cld(src, { width: 1920 });
       }
     };
 
@@ -84,156 +98,149 @@ export function PageGallery() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [handlePaginate]);
 
-  // Loading state with HUD theme
+  // Loading state
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#E2F4F3] flex items-center justify-center relative overflow-hidden">
-        <div className="text-center z-10 p-8 border border-[#B9E7E6] bg-white/95 backdrop-blur-md rounded-2xl relative shadow-xl">
-          <div className="absolute top-0 left-0 w-3 h-3 border-l-2 border-t-2 border-[#6FD4E1]" />
-          <div className="absolute top-0 right-0 w-3 h-3 border-r-2 border-t-2 border-[#6FD4E1]" />
-          <div className="absolute bottom-0 left-0 w-3 h-3 border-l-2 border-b-2 border-[#6FD4E1]" />
-          <div className="absolute bottom-0 right-0 w-3 h-3 border-r-2 border-b-2 border-[#6FD4E1]" />
-          
-          <Loader2 className="w-10 h-10 md:w-12 md:h-12 text-[#0891b2] animate-spin mx-auto mb-4" />
-          <div className="text-[#0c282d] font-mono text-xs md:text-sm tracking-[0.25em] font-bold">ESTABLISHING LINK</div>
-          <div className="text-[#527d85] font-mono text-[10px] md:text-xs mt-2 tracking-widest font-semibold">DOWNLOADING MISSION INTELLIGENCE</div>
+      <div className="min-h-screen bg-[#E2F4F3] flex items-center justify-center relative">
+        {onClose && (
+          <button
+            ref={closeBtnRef}
+            type="button"
+            onClick={onClose}
+            aria-label="Close gallery"
+            className="fixed top-4 right-4 md:right-8 z-20 w-11 h-11 rounded-lg bg-white border border-[#0c282d]/15 hover:bg-[#F7FBFB] flex items-center justify-center shadow-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0891b2]"
+          >
+            <X className="w-4 h-4 text-[#0c282d]" strokeWidth={1.5} aria-hidden="true" />
+          </button>
+        )}
+        <div className="text-center p-8 border border-[#0c282d]/10 bg-white rounded-2xl shadow-sm">
+          <Loader2 className="w-8 h-8 text-[#0891b2] animate-spin mx-auto mb-3" />
+          <div className="text-[#0c282d] font-mono text-sm font-medium">Establishing link</div>
+          <div className="text-[#476f77] font-mono text-xs mt-1">Loading mission gallery</div>
         </div>
       </div>
     );
   }
 
-  // Error state with HUD theme
+  // Error state
   if (isError) {
     return (
-      <div className="min-h-screen bg-[#E2F4F3] flex items-center justify-center relative overflow-hidden">
-        <div className="text-center z-10 p-8 border border-red-500/30 bg-white/95 backdrop-blur-md rounded-2xl relative shadow-xl">
-          <div className="absolute top-0 left-0 w-3 h-3 border-l-2 border-t-2 border-red-500" />
-          <div className="absolute top-0 right-0 w-3 h-3 border-r-2 border-t-2 border-red-500" />
-          <div className="absolute bottom-0 left-0 w-3 h-3 border-l-2 border-b-2 border-red-500" />
-          <div className="absolute bottom-0 right-0 w-3 h-3 border-r-2 border-b-2 border-red-500" />
-          
-          <AlertTriangle className="w-10 h-10 md:w-12 md:h-12 text-red-500 mx-auto mb-4 opacity-80" />
-          <div className="text-red-500 font-mono text-xs md:text-sm tracking-[0.25em] font-bold">SIGNAL LOST</div>
-          <div className="text-[#527d85] font-mono text-[10px] md:text-xs mt-2 tracking-widest font-semibold">ERR: MISSION_DATA_UNAVAILABLE</div>
+      <div className="min-h-screen bg-[#E2F4F3] flex items-center justify-center relative">
+        {onClose && (
+          <button
+            ref={closeBtnRef}
+            type="button"
+            onClick={onClose}
+            aria-label="Close gallery"
+            className="fixed top-4 right-4 md:right-8 z-20 w-11 h-11 rounded-lg bg-white border border-[#0c282d]/15 hover:bg-[#F7FBFB] flex items-center justify-center shadow-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0891b2]"
+          >
+            <X className="w-4 h-4 text-[#0c282d]" strokeWidth={1.5} aria-hidden="true" />
+          </button>
+        )}
+        <div className="text-center p-8 border border-red-200 bg-white rounded-2xl shadow-sm">
+          <AlertTriangle className="w-8 h-8 text-red-600 mx-auto mb-3" strokeWidth={1.5} />
+          <div className="text-red-700 font-mono text-sm font-medium">Signal lost</div>
+          <div className="text-[#476f77] font-mono text-xs mt-1">Mission data unavailable</div>
         </div>
       </div>
     );
   }
 
-  // Empty state with HUD theme
+  // Empty state
   if (missionPhotos.length === 0) {
     return (
-      <div className="min-h-screen bg-[#E2F4F3] flex items-center justify-center relative overflow-hidden">
-        <div className="text-center z-10 p-8 border border-[#B9E7E6] bg-white/95 backdrop-blur-md rounded-2xl relative shadow-xl">
-          <ShieldAlert className="w-10 h-10 md:w-12 md:h-12 text-[#0891b2] mx-auto mb-4 opacity-80" />
-          <div className="text-[#0c282d] font-mono text-xs md:text-sm tracking-[0.2em] font-bold">NO TARGETS FOUND</div>
-          <div className="text-[#527d85] font-mono text-[10px] md:text-xs mt-2 tracking-widest font-semibold">AWAITING NEW MISSION DATA</div>
+      <div className="min-h-screen bg-[#E2F4F3] flex items-center justify-center relative">
+        {onClose && (
+          <button
+            ref={closeBtnRef}
+            type="button"
+            onClick={onClose}
+            aria-label="Close gallery"
+            className="fixed top-4 right-4 md:right-8 z-20 w-11 h-11 rounded-lg bg-white border border-[#0c282d]/15 hover:bg-[#F7FBFB] flex items-center justify-center shadow-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0891b2]"
+          >
+            <X className="w-4 h-4 text-[#0c282d]" strokeWidth={1.5} aria-hidden="true" />
+          </button>
+        )}
+        <div className="text-center p-8 border border-[#0c282d]/10 bg-white rounded-2xl shadow-sm">
+          <ShieldAlert className="w-8 h-8 text-[#0891b2] mx-auto mb-3" strokeWidth={1.5} />
+          <div className="text-[#0c282d] font-mono text-sm font-medium">No photos found</div>
+          <div className="text-[#476f77] font-mono text-xs mt-1">Awaiting mission data</div>
         </div>
       </div>
     );
   }
 
   return (
-    <section 
-      className="relative min-h-screen w-full bg-[#E2F4F3] overflow-x-hidden overflow-y-auto select-none outline-none"
-      aria-label="Mission Intelligence Gallery"
+    <section
+      ref={sectionRef}
+      className="relative h-full min-h-screen w-full bg-[#E2F4F3] overflow-x-hidden overflow-y-auto select-none outline-none"
+      aria-label="Mission gallery"
       tabIndex={0}
     >
-      {/* Animated Background */}
+      {/* Subtle Background Photo */}
       <AnimatePresence mode="wait">
         <motion.div
           key={currentIndex}
-          className="fixed inset-0 origin-center"
-          initial={{ opacity: 0, scale: 1.05, filter: 'blur(10px)' }}
-          animate={{ opacity: 0.35, scale: 1, filter: 'blur(0px)' }}
-          exit={{ opacity: 0, scale: 0.98, filter: 'blur(10px)' }}
-          transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+          className="fixed inset-0"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 0.25 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
           style={{
             backgroundImage: `url('${currentBackground}')`,
             backgroundSize: 'cover',
             backgroundPosition: 'center',
-            backgroundAttachment: typeof window !== 'undefined' && window.devicePixelRatio > 1.5 ? 'scroll' : 'fixed',
           }}
           aria-hidden="true"
         />
       </AnimatePresence>
 
       {/* Frosted Ice Light Overlays */}
-      <div className="fixed inset-0 backdrop-blur-2xl bg-[#E2F4F3]/85 z-[1] pointer-events-none" />
-      <div className="fixed inset-0 bg-gradient-to-b from-[#E2F4F3]/95 via-transparent to-[#E2F4F3]/95 z-[1] pointer-events-none" />
-      
-      {/* Light Scanline / Grid Overlay */}
-      <div className="fixed inset-0 pointer-events-none z-[1] opacity-10 bg-[linear-gradient(transparent_50%,rgba(111,212,225,0.4)_50%)] bg-[size:100%_4px]" />
-
-      {/* Background Scanning Sweep — subtle ice cyan shimmer */}
-      <div className="fixed inset-0 pointer-events-none z-[2] overflow-hidden">
-        <motion.div
-          className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-transparent via-[#6FD4E1]/15 to-transparent"
-          initial={false}
-          animate={{ y: ['-20vh', '120vh'] }}
-          transition={{ duration: 6, repeat: Infinity, ease: 'linear' }}
-          aria-hidden="true"
-        />
-      </div>
-
-      {/* Soft Ice Ambient Vignette */}
-      <div className="fixed inset-0 pointer-events-none z-[2] shadow-[inset_0_0_120px_rgba(111,212,225,0.15)]" />
+      <div className="fixed inset-0 backdrop-blur-xl bg-[#E2F4F3]/85 z-[1] pointer-events-none" />
 
       {/* Content */}
-      <main className="relative z-[10] min-h-[100dvh] flex flex-col pt-[max(env(safe-area-inset-top),1rem)] pb-[max(env(safe-area-inset-bottom),1rem)]">
-        {/* Aviation HUD Header */}
+      <main className="relative z-[10] min-h-[100dvh] flex flex-col pt-[max(env(safe-area-inset-top),0.5rem)] pb-[max(env(safe-area-inset-bottom),1rem)]">
         <header className="shrink-0 w-full">
-          <AviationHUD 
+          <AviationHUD
             currentIndex={currentIndex}
             totalImages={missionPhotos.length}
             location={currentPhotoData?.location || ''}
             altitude={currentPhotoData?.altitude || ''}
             coordinates={currentPhotoData?.coordinates || ''}
+            onClose={onClose}
+            closeButtonRef={closeBtnRef}
           />
         </header>
 
-        {/* Tactical Display Area */}
-        <div className="flex-1 flex flex-col items-center justify-center gap-6 md:gap-10 px-2 md:px-6 w-full max-w-[1920px] mx-auto">
-          {/* Cockpit Carousel - The primary visual interface */}
+        <div className="flex-1 flex flex-col items-center justify-center gap-3 md:gap-4 px-4 md:px-6 w-full max-w-6xl mx-auto">
           <div className="w-full relative">
             <CockpitCarousel items={carouselItems} currentIndex={currentIndex} />
           </div>
 
-          {/* Flight Data Card - The secondary info interface */}
           <div className="w-full relative z-20">
-            <FlightDataCard 
+            <FlightDataCard
               onPaginate={handlePaginate}
               photoData={currentPhotoData}
             />
           </div>
         </div>
 
-        {/* UI Decorative Elements - HUD Borders & Safe Zones */}
-        <div className="pointer-events-none absolute inset-x-4 top-4 bottom-4 border border-[#B9E7E6] rounded-3xl hidden lg:block" />
-        
-        {/* Bottom Left: Mission Classification */}
-        <div className="hidden lg:flex absolute bottom-8 left-8 items-end gap-4 pointer-events-none z-20">
-          <div className="flex flex-col gap-1 font-mono">
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-sm bg-[#6FD4E1] animate-pulse" />
-              <span className="text-xs text-[#0891b2] tracking-widest font-bold border-b border-[#B9E7E6] pb-0.5">TACTICAL LOG</span>
-            </div>
-            <div className="text-sm text-[#0c282d] font-bold tracking-wide mt-1">AERIAL RECONNAISSANCE</div>
-            <div className="text-xs text-[#527d85] font-semibold capitalize tracking-widest">
-              CLASS: TOP SECRET // COMPARTMENTED
-            </div>
+        {/* Bottom Metadata Row */}
+        <footer className="hidden lg:flex items-center justify-between w-full max-w-6xl mx-auto px-8 pt-2 pb-3 pointer-events-none shrink-0 font-mono text-xs">
+          <div className="flex items-center gap-2">
+            <span className="text-[#0e7490] font-medium">Flight log</span>
+            <span className="text-[#476f77]">·</span>
+            <span className="text-[#0c282d]">Aerial reconnaissance · Archive verified</span>
           </div>
-        </div>
 
-        {/* Bottom Right: Timestamp & Sync */}
-        <div className="hidden lg:flex absolute bottom-8 right-8 flex-col items-end gap-1 font-mono pointer-events-none z-20">
-          <div className="text-xs text-[#0891b2] tracking-widest font-bold border-b border-[#B9E7E6] pb-0.5">SYS_SYNC_OK</div>
-          <div className="text-sm text-[#0c282d] font-bold">{new Date(currentPhotoData?.date || Date.now()).toISOString().split('T')[0]}</div>
-          <div className="text-xs text-[#527d85] font-semibold flex items-center gap-2">
-            <span>UPLINK: ENCRYPTED</span>
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+          <div className="flex items-center gap-2">
+            <span className="text-[#0e7490] font-medium">Sync active</span>
+            <span className="text-[#476f77]">·</span>
+            <span className="text-[#0c282d] font-medium tabular-nums">
+              {currentPhotoData?.date ? new Date(currentPhotoData.date).toISOString().split('T')[0] : '—'}
+            </span>
           </div>
-        </div>
+        </footer>
       </main>
     </section>
   );

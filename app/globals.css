@@ -1,19 +1,8 @@
 @import "tailwindcss";
 
-/* Safelist for data-driven theme colors. category.color (Page3Education) and
-   freq.color (Page5Contact) come from the API as a base color name (e.g. "cyan"),
-   and the components build class names dynamically — `bg-${color}-500/10`,
-   `text-${color}-400`, `hover:border-${color}-500/40`, etc. Tailwind's scanner
-   can't see those interpolated strings, so without this the colors silently fail.
-   Generate the combinations actually used for the accent palette the admin offers. */
-@source inline("text-{red,orange,amber,yellow,lime,green,emerald,teal,cyan,sky,blue,indigo,violet,purple,fuchsia,pink,rose}-400");
-@source inline("{hover:,}bg-{red,orange,amber,yellow,lime,green,emerald,teal,cyan,sky,blue,indigo,violet,purple,fuchsia,pink,rose}-500/{5,10,20}");
-@source inline("{hover:,}border-{red,orange,amber,yellow,lime,green,emerald,teal,cyan,sky,blue,indigo,violet,purple,fuchsia,pink,rose}-500/{20,30,40,50}");
-@source inline("shadow-{red,orange,amber,yellow,lime,green,emerald,teal,cyan,sky,blue,indigo,violet,purple,fuchsia,pink,rose}-500/10");
-
 @theme {
   --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
-  --font-dancing: var(--font-dancing-script);
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   
   /* Ice Palette: 6FD4E1, B9E7E6, E2F4F3, FFFFFF */
   --color-ice-cyan: #6FD4E1;
@@ -26,7 +15,7 @@
   --color-foreground: #0c282d;
   
   --color-border: #B9E7E6;
-  --color-ring: #6FD4E1;
+  --color-ring: #0891b2;
 
   --color-primary: #6FD4E1;
   --color-primary-foreground: #0c282d;
@@ -34,7 +23,7 @@
   --color-secondary: #B9E7E6;
   --color-secondary-foreground: #0c282d;
 
-  --color-destructive: #ef4444;
+  --color-destructive: #dc2626;
   --color-destructive-foreground: #FFFFFF;
   
   --color-card: #FFFFFF;
@@ -47,10 +36,10 @@
   --color-input-background: #FFFFFF;
 
   --color-muted: rgba(185, 231, 230, 0.4);
-  --color-muted-foreground: #33636c;
+  --color-muted-foreground: #476f77;
   
-  --color-accent: #6FD4E1;
-  --color-accent-foreground: #0c282d;
+  --color-accent: #0891b2;
+  --color-accent-foreground: #FFFFFF;
 }
 
 @custom-variant dark (&:where(.dark, .dark *));
@@ -58,6 +47,7 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    overflow-x: clip;
   }
 
   * {
@@ -66,16 +56,17 @@
   
   body {
     @apply bg-background text-foreground antialiased;
+    overflow-x: clip;
   }
 }
 
-/* Base custom utility patterns if needed */
+/* Base custom utility patterns */
 @utility glass-panel {
-  @apply bg-white/80 backdrop-blur-md border border-[#B9E7E6] shadow-sm;
+  @apply bg-white/90 backdrop-blur-md border border-[#0c282d]/10 shadow-xs;
 }
 
 @utility glass-panel-hover {
-  @apply hover:bg-white/95 hover:border-[#6FD4E1] transition-all duration-300;
+  @apply hover:bg-white hover:border-[#0891b2]/40 transition-[background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)];
 }
 
 /* Respect the OS "reduce motion" preference (WCAG 2.3.3 / vestibular safety).
@@ -125,24 +116,12 @@ html.lite-graphics .glass-panel {
   transform: translateZ(0);
 }
 
-/* Custom Flight Jet Cursor System */
-@media (hover: hover) and (pointer: fine) {
-  html.flight-cursor-enabled,
-  html.flight-cursor-enabled body,
-  html.flight-cursor-enabled a,
-  html.flight-cursor-enabled button,
-  html.flight-cursor-enabled [role="button"],
-  html.flight-cursor-enabled label,
-  html.flight-cursor-enabled select,
-  html.flight-cursor-enabled summary,
-  html.flight-cursor-enabled input[type="button"],
-  html.flight-cursor-enabled input[type="submit"] {
-    cursor: none !important;
-  }
+.passport-card-frame {
+  height: 540px;
+}
 
-  html.flight-cursor-enabled input:not([type="button"]):not([type="submit"]),
-  html.flight-cursor-enabled textarea,
-  html.flight-cursor-enabled [contenteditable="true"] {
-    cursor: text !important;
+@media (min-width: 640px) {
+  .passport-card-frame {
+    height: 560px;
   }
 }

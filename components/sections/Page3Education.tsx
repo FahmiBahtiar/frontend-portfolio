@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import Image from 'next/image';
 import useSWR, { mutate } from 'swr';
-import { GraduationCap, Award, Code2, Plane, Mountain, Calendar, MapPin, Trophy, Star, CheckCircle2, ExternalLink, Loader2, X, ChevronLeft, FileText, BookOpen, Sparkles, Users, type LucideIcon } from 'lucide-react';
+import { GraduationCap, Award, Code2, Plane, Mountain, Calendar, MapPin, Trophy, Star, CheckCircle2, ExternalLink, Loader2, X, ChevronLeft, FileText, BookOpen, Users, type LucideIcon } from 'lucide-react';
 import {
   Accordion,
   AccordionContent,
@@ -18,6 +18,8 @@ import { EducationService } from '@/lib/services/education';
 import { Achievement } from '@/lib/types/admin';
 import { JourneyScrollStory } from '@/components/features/JourneyScrollStory';
 import { useIsMobile } from '@/components/ui/use-mobile';
+import { safeExternalUrl } from '@/lib/safe-url';
+import { motionTokens } from '@/lib/motion-tokens';
 
 // WebGL (three.js / R3F) interactive 3D paper flight journey
 // with low-poly origami paper airplane, paper clouds, and in-sky story milestones.
@@ -29,8 +31,8 @@ const ItomPaperFlightTimeline = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="min-h-[640px] rounded-3xl border border-[#B9E7E6] bg-white/60 animate-pulse flex items-center justify-center font-mono text-xs text-[#527d85]">
-        Launching 3D Sky Journey Timeline...
+      <div className="min-h-[640px] rounded-2xl border border-[#0c282d]/12 bg-white/80 flex items-center justify-center font-mono text-xs text-[#476f77]">
+        Loading 3D sky timeline
       </div>
     ),
   },
@@ -40,7 +42,15 @@ interface Page3EducationProps {
   onNavigate?: (sectionIndex: number) => void;
 }
 
-export function Page3Education({ onNavigate }: Page3EducationProps = {}) {
+const EASE = [0.22, 1, 0.36, 1] as const;
+
+function formatMetricLabel(key: string): string {
+  const spaced = key.replace(/_/g, ' ').trim();
+  if (!spaced) return '';
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+}
+
+export function Page3Education(_props: Page3EducationProps = {}) {
   const isMobile = useIsMobile();
   const [selectedAchievement, setSelectedAchievement] = useState<{
     category: string;
@@ -111,30 +121,18 @@ export function Page3Education({ onNavigate }: Page3EducationProps = {}) {
       id: 'developer',
       label: 'Developer',
       icon: Code2,
-      color: 'cyan',
-      gradient: 'from-cyan-500/10 to-blue-500/10',
-      borderColor: 'border-cyan-400/30',
-      textColor: 'text-cyan-400',
       achievements: achievementsByCategory.developer || [],
     },
     {
       id: 'aviation',
       label: 'Aviation',
       icon: Plane,
-      color: 'orange',
-      gradient: 'from-orange-500/10 to-pink-500/10',
-      borderColor: 'border-orange-400/30',
-      textColor: 'text-orange-400',
       achievements: achievementsByCategory.aviation || [],
     },
     {
       id: 'mountaineering',
       label: 'Mountaineering',
       icon: Mountain,
-      color: 'green',
-      gradient: 'from-green-500/10 to-emerald-500/10',
-      borderColor: 'border-green-400/30',
-      textColor: 'text-green-400',
       achievements: achievementsByCategory.mountaineering || [],
     },
   ];
@@ -151,12 +149,19 @@ export function Page3Education({ onNavigate }: Page3EducationProps = {}) {
     };
   };
 
+  const openSafeUrl = (rawUrl?: string) => {
+    const safe = safeExternalUrl(rawUrl);
+    if (safe) {
+      window.open(safe, '_blank', 'noopener,noreferrer');
+    }
+  };
+
   if (loading) {
     return (
-      <div className="min-h-screen w-full px-4 md:px-8 py-12 md:py-16 pt-24 lg:pt-28 flex items-center justify-center">
+      <div className="min-h-screen w-full px-6 sm:px-8 py-16 md:py-24 flex items-center justify-center">
         <div className="text-center">
-          <Loader2 className="w-10 h-10 mx-auto animate-spin text-cyan-500 mb-4" />
-          <p className="text-slate-400 font-mono">Synchronizing records...</p>
+          <Loader2 className="w-6 h-6 mx-auto animate-spin text-[#0891b2] mb-3" strokeWidth={1.5} />
+          <p className="text-[#476f77] text-sm font-mono">Loading education records</p>
         </div>
       </div>
     );
@@ -164,22 +169,21 @@ export function Page3Education({ onNavigate }: Page3EducationProps = {}) {
 
   if (error) {
     return (
-      <div className="min-h-screen w-full px-4 md:px-8 py-12 md:py-16 pt-24 lg:pt-28 flex items-center justify-center">
+      <div className="min-h-screen w-full px-6 sm:px-8 py-16 md:py-24 flex items-center justify-center">
         <div className="text-center max-w-md">
-          <div className="w-16 h-16 rounded-full bg-red-500/10 border border-red-500/20 flex items-center justify-center mx-auto mb-6">
-            <X className="w-8 h-8 text-red-400" />
+          <div className="w-12 h-12 rounded-xl bg-red-50 border border-red-200 flex items-center justify-center mx-auto mb-4">
+            <X className="w-5 h-5 text-red-600" strokeWidth={1.5} />
           </div>
-          <p className="text-red-400 mb-4 font-mono">{error}</p>
+          <p className="text-red-700 mb-4 text-sm font-mono">{error}</p>
           <Button
             variant="outline"
-            className="border-[#0891b2] text-[#0891b2] hover:bg-[#E2F4F3] font-bold"
             onClick={() => {
               mutate('educationRecords');
               mutate('achievementsData');
               mutate('publicationsData');
             }}
           >
-            Retry Link
+            Retry
           </Button>
         </div>
       </div>
@@ -187,28 +191,39 @@ export function Page3Education({ onNavigate }: Page3EducationProps = {}) {
   }
 
   return (
-    <div className="min-h-screen w-full px-4 md:px-8 py-12 md:py-16 pt-24 lg:pt-28">
+    <div className="min-h-screen w-full px-6 sm:px-8 py-16 md:py-24">
       <div className="max-w-6xl mx-auto">
         {/* Header */}
-        <div className="text-center mb-16 md:mb-24">
-          <div className="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-white border border-[#B9E7E6] mb-8 rotate-3 hover:rotate-0 transition-transform duration-500 shadow-sm text-[#0891b2]">
-            <GraduationCap className="w-10 h-10 text-[#0891b2]" />
-          </div>
-          <h2 className="text-4xl md:text-5xl font-bold text-[#0c282d] mb-4 tracking-tight">Education & Achievement</h2>
-          <p className="text-[#2d5f68] max-w-2xl mx-auto text-lg">
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={motionTokens.viewport}
+          transition={{ duration: 0.4, ease: EASE }}
+          className="mb-12 md:mb-16"
+        >
+          <p className="text-xs font-mono text-[#0e7490] mb-2">Academic & credentials</p>
+          <h2 className="text-3xl md:text-4xl font-medium text-[#0c282d] mb-3 tracking-tight">
+            Education and achievement
+          </h2>
+          <p className="text-[#2d5f68] max-w-2xl text-base">
             Academic journey and certifications across development, aviation, and mountaineering
           </p>
-        </div>
+        </motion.div>
 
-        {/* Journey Flight Timeline (Desktop 3D Odyssey & Mobile Dark Card Scroll) */}
-        <div className="mb-20 scroll-mt-36 pt-4">
-          <div className="flex items-center gap-4 mb-8">
-            <div className="flex items-center gap-3">
-              <Plane className="w-6 h-6 text-[#0891b2]" />
-              <h3 className="text-[#0c282d] font-mono font-bold tracking-wider">JOURNEY FLIGHT TIMELINE</h3>
-            </div>
-            <div className="flex-1 h-px bg-[#B9E7E6]" />
-            <span className="text-[#527d85] font-mono text-sm hidden sm:block">3D SKY ODYSSEY • 2010 → NOW</span>
+        {/* Journey Flight Timeline */}
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={motionTokens.viewport}
+          transition={{ duration: 0.4, delay: 0.06, ease: EASE }}
+          className="mb-16 scroll-mt-24"
+        >
+          <div className="flex items-center gap-4 mb-6">
+            <h3 className="text-sm font-medium text-[#0c282d]">Journey flight timeline</h3>
+            <div className="flex-1 h-px bg-[#0c282d]/10" />
+            <span className="text-[#476f77] font-mono text-xs hidden sm:block tabular-nums">
+              3D sky odyssey · 2010 to now
+            </span>
           </div>
 
           {/* Desktop 3D Canvas Flight Odyssey */}
@@ -216,103 +231,112 @@ export function Page3Education({ onNavigate }: Page3EducationProps = {}) {
             {!isMobile && <ItomPaperFlightTimeline educationRecords={educationRecords} />}
           </div>
 
-          {/* Mobile Card Scroll Story (Harmonized with Arctic Ice theme) */}
+          {/* Mobile Card Scroll Story */}
           <div className="block md:hidden">
-            <Card className="bg-white/90 border border-[#B9E7E6] mb-6 overflow-hidden shadow-sm">
-              <CardContent className="p-4 bg-[#E2F4F3]/50">
-                <div className="flex items-center gap-3.5">
-                  <div className="w-10 h-10 rounded-xl bg-white border border-[#B9E7E6] flex items-center justify-center shrink-0 text-[#0891b2] shadow-sm">
-                    <MapPin className="w-5 h-5 text-[#0891b2]" />
+            <Card className="bg-white border border-[#0c282d]/10 mb-4 overflow-hidden shadow-xs">
+              <CardContent className="p-4 bg-[#F7FBFB]">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-lg bg-white border border-[#0c282d]/10 flex items-center justify-center shrink-0 text-[#0891b2]">
+                    <MapPin className="w-4 h-4" strokeWidth={1.5} />
                   </div>
                   <div>
-                    <p className="text-[#0c282d] text-sm font-bold mb-0.5">
+                    <p className="text-[#0c282d] text-sm font-medium mb-0.5">
                       Scroll to explore
                     </p>
-                    <p className="text-[#2d5f68] text-xs font-mono">
-                      The path draws itself as you scroll • Milestones reveal as you reach them
+                    <p className="text-[#476f77] text-xs font-mono">
+                      Milestones reveal as you scroll
                     </p>
                   </div>
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="border border-[#B9E7E6] bg-white/95 backdrop-blur-sm overflow-hidden shadow-md rounded-2xl">
+            <Card className="border border-[#0c282d]/10 bg-white overflow-hidden shadow-xs rounded-2xl">
               <CardContent className="p-5 sm:p-8">
                 <JourneyScrollStory educationRecords={educationRecords} />
               </CardContent>
             </Card>
           </div>
-        </div>
+        </motion.div>
 
         {/* Achievements Section */}
-        <div>
-          <div className="flex items-center gap-4 mb-8">
-            <div className="flex items-center gap-3">
-              <Award className="w-6 h-6 text-[#0891b2]" />
-              <h3 className="text-[#0c282d] font-mono font-bold tracking-wider">CERTIFICATIONS</h3>
-            </div>
-            <div className="flex-1 h-px bg-[#B9E7E6]" />
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={motionTokens.viewport}
+          transition={{ duration: 0.4, ease: EASE }}
+        >
+          <div className="flex items-center gap-4 mb-6">
+            <h3 className="text-sm font-medium text-[#0c282d]">Certifications</h3>
+            <div className="flex-1 h-px bg-[#0c282d]/10" />
           </div>
 
-          <Accordion type="single" collapsible className="space-y-6">
-            {achievementCategories.map((category) => {
+          <Accordion type="single" collapsible className="space-y-4">
+            {achievementCategories.map((category, catIdx) => {
               const CategoryIcon = category.icon;
 
               return (
-                <Card key={category.id} className="overflow-hidden border border-[#B9E7E6] bg-white/90 hover:border-[#6FD4E1] shadow-sm transition-all">
+                <motion.div
+                  key={category.id}
+                  initial={{ opacity: 0, y: 12 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={motionTokens.viewport}
+                  transition={{ duration: 0.35, delay: catIdx * 0.06, ease: EASE }}
+                >
+                <Card className="overflow-hidden border border-[#0c282d]/10 bg-white hover:border-[#0891b2]/40 shadow-xs transition-colors duration-150 rounded-2xl">
                   <AccordionItem value={category.id} className="border-0">
-                    <AccordionTrigger className="px-6 py-5 hover:no-underline group">
+                    <AccordionTrigger className="px-6 py-5 hover:no-underline group cursor-pointer">
                       <div className="flex items-center justify-between w-full">
                         <div className="flex items-center gap-4">
-                          <div className="w-14 h-14 rounded-xl bg-[#E2F4F3] border border-[#B9E7E6] flex items-center justify-center text-[#0891b2] group-hover:scale-105 transition-transform shadow-sm">
-                            <CategoryIcon className="w-7 h-7 text-[#0891b2]" />
+                          <div className="w-11 h-11 rounded-xl bg-[#E2F4F3] border border-[#0c282d]/10 flex items-center justify-center text-[#0891b2] shrink-0">
+                            <CategoryIcon className="w-5 h-5" strokeWidth={1.5} />
                           </div>
                           <div className="text-left">
-                            <h4 className="text-[#0c282d] font-bold text-lg mb-1">{category.label}</h4>
-                            <p className="text-[#527d85] text-sm font-mono">
-                              {category.achievements.length} records found
+                            <span className="block text-[#0c282d] font-medium text-base mb-0.5">{category.label}</span>
+                            <p className="text-[#476f77] text-xs font-mono tabular-nums">
+                              {category.achievements.length} {category.achievements.length === 1 ? 'record' : 'records'}
                             </p>
                           </div>
                         </div>
-                        <div className="px-3.5 py-1.5 rounded-full bg-[#B9E7E6]/40 border border-[#6FD4E1]/40 text-[#0c282d] font-mono text-sm font-bold">
+                        <div className="px-2.5 py-0.5 rounded-md bg-[#F7FBFB] border border-[#0c282d]/10 text-[#0c282d] font-mono text-xs font-medium tabular-nums">
                           {category.achievements.length}
                         </div>
                       </div>
                     </AccordionTrigger>
 
-                    <AccordionContent className="px-6 pb-6 border-t border-[#B9E7E6]">
+                    <AccordionContent className="px-6 pb-6 border-t border-[#0c282d]/10">
                       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 pt-6">
                         {/* Left: Achievement List */}
                         <div className={`lg:col-span-1 lg:h-[600px] overflow-hidden flex-col ${selectedAchievement?.category === category.id ? 'hidden lg:flex' : 'flex'}`}>
-                          {/* List */}
-                          <div className="flex-1 overflow-y-auto pr-2 space-y-3 custom-scrollbar">
+                          <div className="flex-1 overflow-y-auto pr-2 space-y-2.5 custom-scrollbar">
                             {category.achievements.map((achievement) => {
                               const isSelected = selectedAchievement?.category === category.id && selectedAchievement?.achievementId === achievement.id;
 
                               return (
                                 <button
                                   key={achievement.id}
+                                  type="button"
                                   onClick={() => setSelectedAchievement({ category: category.id, achievementId: achievement.id })}
-                                  className={`w-full p-4 rounded-xl border text-left group transition-all duration-300 ${isSelected
-                                      ? 'bg-[#E2F4F3] border-[#6FD4E1] shadow-sm'
-                                      : 'bg-white border-[#B9E7E6] hover:border-[#6FD4E1]'
+                                  className={`w-full p-3.5 rounded-xl border text-left transition-colors duration-150 cursor-pointer ${isSelected
+                                      ? 'bg-[#E2F4F3]/70 border-[#0891b2]/40'
+                                      : 'bg-[#F7FBFB] border-[#0c282d]/10 hover:border-[#0891b2]/40'
                                     }`}
                                 >
-                                  <div className="flex items-start gap-4">
-                                    <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${isSelected ? 'bg-[#6FD4E1]/20 text-[#0891b2]' : 'bg-[#E2F4F3] text-[#0891b2]'}`}>
+                                  <div className="flex items-start gap-3">
+                                    <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 border border-[#0c282d]/10 bg-white text-[#0891b2]">
                                       {(() => {
                                         const AchievementIcon = getIcon(achievement.icon);
-                                        return <AchievementIcon className="w-5 h-5 text-[#0891b2]" />;
+                                        return <AchievementIcon className="w-4 h-4" strokeWidth={1.5} />;
                                       })()}
                                     </div>
                                     <div className="flex-1 min-w-0">
-                                      <p className={`font-semibold text-sm mb-1 line-clamp-2 ${isSelected ? 'text-[#0c282d]' : 'text-[#1e4a52]'}`}>
+                                      <p className="font-medium text-sm mb-1 line-clamp-2 text-[#0c282d]">
                                         {achievement.title}
                                       </p>
                                       <div className="flex items-center gap-2">
-                                        <p className="text-[#527d85] text-xs font-mono truncate">{achievement.issuer}</p>
+                                        <p className="text-[#476f77] text-xs font-mono truncate">{achievement.issuer}</p>
                                         {achievement.certificateUrl && (achievement.certificateUrl.toLowerCase().endsWith('.pdf') || achievement.certificateUrl.includes('.pdf?')) && (
-                                          <span className="px-1.5 py-0.2 rounded bg-[#E2F4F3] border border-[#B9E7E6] text-[#0891b2] font-mono text-[9px] font-bold">
+                                          <span className="px-1.5 py-0.5 rounded bg-white border border-[#0c282d]/10 text-[#0e7490] font-mono text-[10px] font-medium shrink-0">
                                             PDF
                                           </span>
                                         )}
@@ -331,21 +355,23 @@ export function Page3Education({ onNavigate }: Page3EducationProps = {}) {
                             {selectedAchievement?.category === category.id ? (
                               <motion.div
                                 key={`${category.id}-${selectedAchievement.achievementId}`}
-                                initial={{ opacity: 0, x: 20 }}
+                                initial={{ opacity: 0, x: 12 }}
                                 animate={{ opacity: 1, x: 0 }}
-                                exit={{ opacity: 0, x: -20 }}
-                                className="w-full h-full rounded-2xl bg-white border border-[#B9E7E6] p-8 flex flex-col relative overflow-hidden shadow-md"
+                                exit={{ opacity: 0, x: -12 }}
+                                transition={{ duration: 0.2, ease: EASE }}
+                                className="w-full h-full rounded-xl bg-[#F7FBFB] border border-[#0c282d]/10 p-6 flex flex-col relative overflow-hidden"
                               >
                                 <div className="relative flex-1 flex flex-col">
                                   {/* Mobile Back Button */}
                                   <button
+                                    type="button"
                                     onClick={() => setSelectedAchievement(null)}
-                                    className="lg:hidden flex items-center gap-2 text-sm text-[#0c282d] hover:text-[#0891b2] mb-6 w-fit transition-colors font-bold"
+                                    className="lg:hidden flex items-center gap-2 text-sm text-[#0c282d] hover:text-[#0891b2] mb-5 w-fit transition-colors font-medium cursor-pointer"
                                   >
-                                    <div className="w-8 h-8 rounded-full bg-[#E2F4F3] flex items-center justify-center border border-[#B9E7E6]">
-                                      <ChevronLeft className="w-4 h-4 text-[#0891b2]" />
+                                    <div className="w-8 h-8 rounded-lg bg-white flex items-center justify-center border border-[#0c282d]/10">
+                                      <ChevronLeft className="w-4 h-4 text-[#0891b2]" strokeWidth={1.5} />
                                     </div>
-                                    Back to list
+                                    <span>Back to list</span>
                                   </button>
 
                                   {(() => {
@@ -354,23 +380,22 @@ export function Page3Education({ onNavigate }: Page3EducationProps = {}) {
 
                                     const isPdf = Boolean(certUrl.toLowerCase().endsWith('.pdf') || certUrl.includes('.pdf?'));
                                     const isCloudinaryPdf = isPdf && Boolean(certUrl.includes('res.cloudinary.com'));
-                                    // In Cloudinary, requesting page 1 as .jpg renders the PDF identical to an image!
                                     const displayImageSrc = isCloudinaryPdf ? certUrl.replace(/\.pdf(\?.*)?$/i, '.jpg$1') : certUrl;
 
                                     return (
                                       <>
                                         <div className="flex-1 relative mb-6 min-h-[300px]">
                                           {isPdf && !isCloudinaryPdf ? (
-                                            <div className="w-full h-full min-h-[300px] rounded-xl overflow-hidden border border-[#B9E7E6] bg-white shadow-xs">
+                                            <div className="w-full h-full min-h-[300px] rounded-lg overflow-hidden border border-[#0c282d]/10 bg-white">
                                               <object
                                                 data={`${certUrl}#toolbar=0&navpanes=0&scrollbar=0&view=Fit`}
                                                 type="application/pdf"
-                                                className="w-full h-full min-h-[300px] rounded-xl"
+                                                className="w-full h-full min-h-[300px] rounded-lg"
                                               >
                                                 <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center">
-                                                  <FileText className="w-12 h-12 text-[#0891b2] mb-3" />
-                                                  <p className="font-bold text-[#0c282d] text-base mb-1">PDF Certificate</p>
-                                                  <p className="text-xs text-[#527d85]">Click below to open and verify the certificate document.</p>
+                                                  <FileText className="w-8 h-8 text-[#0891b2] mb-3" strokeWidth={1.5} />
+                                                  <p className="font-medium text-[#0c282d] text-sm mb-1">PDF certificate</p>
+                                                  <p className="text-xs text-[#476f77]">Open or verify the certificate document below</p>
                                                 </div>
                                               </object>
                                             </div>
@@ -380,7 +405,7 @@ export function Page3Education({ onNavigate }: Page3EducationProps = {}) {
                                                 src={displayImageSrc}
                                                 alt={`Certificate: ${getSelectedAchievementDetail()?.achievement.title ?? 'achievement'}`}
                                                 fill
-                                                className="object-contain rounded-xl"
+                                                className="object-contain rounded-lg"
                                               />
                                             </div>
                                           )}
@@ -390,22 +415,20 @@ export function Page3Education({ onNavigate }: Page3EducationProps = {}) {
                                           {isPdf && (
                                             <Button
                                               variant="outline"
-                                              className="border-[#0891b2] text-[#0891b2] hover:bg-[#E2F4F3] font-bold"
-                                              onClick={() => window.open(certUrl, '_blank')}
+                                              onClick={() => openSafeUrl(certUrl)}
                                             >
-                                              <FileText className="w-4 h-4 mr-2" />
-                                              Open PDF Certificate
+                                              <FileText className="w-4 h-4 mr-2 text-[#0891b2]" strokeWidth={1.5} />
+                                              Open PDF certificate
                                             </Button>
                                           )}
 
                                           {getSelectedAchievementDetail()?.achievement.credentialUrl && (
                                             <Button
                                               variant="outline"
-                                              className="border-[#6FD4E1] text-[#0c282d] hover:bg-[#6FD4E1]/20 font-bold"
-                                              onClick={() => window.open(getSelectedAchievementDetail()?.achievement.credentialUrl, '_blank')}
+                                              onClick={() => openSafeUrl(getSelectedAchievementDetail()?.achievement.credentialUrl)}
                                             >
-                                              <ExternalLink className="w-4 h-4 mr-2 text-[#0891b2]" />
-                                              Verify Credential
+                                              <ExternalLink className="w-4 h-4 mr-2 text-[#0891b2]" strokeWidth={1.5} />
+                                              Verify credential
                                             </Button>
                                           )}
                                         </div>
@@ -413,23 +436,23 @@ export function Page3Education({ onNavigate }: Page3EducationProps = {}) {
                                     );
                                   })() || (
                                     <div className="flex-1 flex flex-col items-center justify-center text-center">
-                                      <div className="w-24 h-24 rounded-2xl bg-[#E2F4F3] border border-[#B9E7E6] flex items-center justify-center mb-8 rotate-3 shadow-sm">
-                                        <Award className="w-12 h-12 text-[#0891b2]" />
+                                      <div className="w-16 h-16 rounded-2xl bg-white border border-[#0c282d]/10 flex items-center justify-center mb-6 text-[#0891b2]">
+                                        <Award className="w-7 h-7" strokeWidth={1.5} />
                                       </div>
-                                      <h3 className="text-2xl font-bold text-[#0c282d] mb-4">
+                                      <h3 className="text-xl font-medium text-[#0c282d] mb-2">
                                         {getSelectedAchievementDetail()?.achievement.title}
                                       </h3>
-                                      <p className="text-[#0891b2] text-lg mb-8 font-semibold">
+                                      <p className="text-[#0e7490] text-sm mb-6 font-medium">
                                         {getSelectedAchievementDetail()?.achievement.issuer}
                                       </p>
-                                      <div className="flex items-center gap-6 text-sm font-mono text-[#527d85] font-bold">
+                                      <div className="flex items-center gap-6 text-xs font-mono text-[#476f77] tabular-nums">
                                         <div className="flex items-center gap-2">
-                                          <Calendar className="w-4 h-4 text-[#0891b2]" />
-                                          {getSelectedAchievementDetail()?.achievement.date}
+                                          <Calendar className="w-4 h-4 text-[#0891b2]" strokeWidth={1.5} />
+                                          <span>{getSelectedAchievementDetail()?.achievement.date}</span>
                                         </div>
                                         <div className="flex items-center gap-2">
-                                          <Trophy className="w-4 h-4 text-[#0891b2]" />
-                                          Certified
+                                          <Trophy className="w-4 h-4 text-[#0891b2]" strokeWidth={1.5} />
+                                          <span>Certified</span>
                                         </div>
                                       </div>
                                     </div>
@@ -437,9 +460,9 @@ export function Page3Education({ onNavigate }: Page3EducationProps = {}) {
                                 </div>
                               </motion.div>
                             ) : (
-                              <div className="w-full h-full rounded-2xl border-2 border-dashed border-[#B9E7E6] flex flex-col items-center justify-center text-[#527d85] bg-white/50">
-                                <Award className="w-12 h-12 mb-4 text-[#0891b2] opacity-70" />
-                                <p className="font-mono text-sm font-bold text-[#0c282d]">SELECT RECORD TO VIEW</p>
+                              <div className="w-full h-full rounded-xl border border-dashed border-[#0c282d]/15 flex flex-col items-center justify-center text-[#476f77] bg-[#F7FBFB]">
+                                <Award className="w-8 h-8 mb-3 text-[#0891b2]" strokeWidth={1.5} />
+                                <p className="font-mono text-xs text-[#476f77]">Select a record to view</p>
                               </div>
                             )}
                           </AnimatePresence>
@@ -448,145 +471,250 @@ export function Page3Education({ onNavigate }: Page3EducationProps = {}) {
                     </AccordionContent>
                   </AccordionItem>
                 </Card>
+                </motion.div>
               );
             })}
           </Accordion>
-        </div>
+        </motion.div>
 
-        {/* Section 3: Scientific Publications & Research */}
+        {/* Scientific Publications & Research */}
         {publications.length > 0 && (
-          <div className="mt-20 scroll-mt-36 pt-4">
-            <div className="flex items-center gap-4 mb-8">
-              <div className="flex items-center gap-3">
-                <BookOpen className="w-6 h-6 text-[#0891b2]" />
-                <h3 className="text-[#0c282d] font-mono font-bold tracking-wider">SCIENTIFIC PUBLICATIONS & RESEARCH</h3>
-              </div>
-              <div className="flex-1 h-px bg-[#B9E7E6]" />
-              <span className="text-[#527d85] font-mono text-sm hidden sm:block">PEER-REVIEWED PAPERS</span>
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={motionTokens.viewport}
+            transition={{ duration: 0.4, ease: EASE }}
+            className="mt-16 scroll-mt-24"
+          >
+            <div className="flex items-center gap-4 mb-6">
+              <h3 className="text-sm font-medium text-[#0c282d]">Scientific publications and research</h3>
+              <div className="flex-1 h-px bg-[#0c282d]/10" />
+              <span className="text-[#476f77] font-mono text-xs hidden sm:block tabular-nums">
+                {publications.length} {publications.length === 1 ? 'paper' : 'papers'}
+              </span>
             </div>
 
             <div className="space-y-6">
-              {publications.map((pub) => (
-                <Card
-                  key={pub.id}
-                  className="overflow-hidden border border-[#B9E7E6] bg-white/95 hover:border-[#6FD4E1] shadow-sm hover:shadow-md transition-all rounded-2xl"
-                >
-                  <div className="p-6 md:p-8">
-                    {/* Badges / Header Metadata */}
-                    <div className="flex flex-wrap items-center gap-2 mb-4">
-                      <span className="px-3 py-1 rounded-full text-xs font-bold font-mono uppercase tracking-wider bg-[#E2F4F3] border border-[#6FD4E1] text-[#0891b2] shadow-xs flex items-center gap-1.5">
-                        <Sparkles className="w-3.5 h-3.5 text-[#0891b2]" />
-                        Peer-Reviewed Journal
-                      </span>
-                      {pub.accreditation && (
-                        <span className="px-3 py-1 rounded-full text-xs font-bold font-mono uppercase tracking-wider bg-emerald-50 border border-emerald-200 text-emerald-800">
-                          {pub.accreditation}
-                        </span>
+              {publications.map((pub, pubIdx) => {
+                const metricEntries = pub.metrics ? Object.entries(pub.metrics) : [];
+                const hasMetrics = metricEntries.length > 0;
+                const volumeText = pub.volumeIssue?.trim();
+                const showSeparateYear =
+                  Boolean(pub.year) && (!volumeText || !volumeText.includes(String(pub.year)));
+                const hasActions = Boolean(pub.doi || pub.url || pub.pdfUrl);
+
+                const renderActions = (fullWidth = false) =>
+                  hasActions ? (
+                    <div className={`flex flex-wrap items-center gap-2.5 ${fullWidth ? 'w-full' : 'shrink-0'}`}>
+                      {pub.pdfUrl && (
+                        <Button
+                          size="default"
+                          className={fullWidth ? 'flex-1 min-w-[140px]' : undefined}
+                          onClick={() => openSafeUrl(pub.pdfUrl)}
+                        >
+                          <FileText className="w-4 h-4 mr-2" strokeWidth={1.75} aria-hidden="true" />
+                          Download PDF
+                        </Button>
                       )}
-                      <span className="px-3 py-1 rounded-full text-xs font-mono font-bold text-[#527d85] bg-[#E2F4F3]/50 border border-[#B9E7E6]">
-                        {pub.year}
-                      </span>
+                      {pub.doi && (
+                        <Button
+                          variant="outline"
+                          size="default"
+                          className={fullWidth ? 'flex-1 min-w-[124px] bg-white' : 'bg-white'}
+                          onClick={() =>
+                            openSafeUrl(
+                              pub.doi?.startsWith('http') ? pub.doi : `https://doi.org/${pub.doi}`
+                            )
+                          }
+                        >
+                          <ExternalLink className="w-4 h-4 mr-2 text-[#0891b2]" strokeWidth={1.75} aria-hidden="true" />
+                          DOI paper
+                        </Button>
+                      )}
+                      {pub.url && !pub.doi && (
+                        <Button
+                          variant="outline"
+                          size="default"
+                          className={fullWidth ? 'flex-1 min-w-[124px] bg-white' : 'bg-white'}
+                          onClick={() => openSafeUrl(pub.url)}
+                        >
+                          <ExternalLink className="w-4 h-4 mr-2 text-[#0891b2]" strokeWidth={1.75} aria-hidden="true" />
+                          View article
+                        </Button>
+                      )}
                     </div>
+                  ) : null;
 
-                    {/* Title & Journal */}
-                    <h4 className="text-xl md:text-2xl font-bold text-[#0c282d] mb-3 leading-snug">
-                      {pub.title}
-                    </h4>
-
-                    {/* Authors & Publisher */}
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm mb-6 text-[#527d85]">
-                      <div className="flex items-center gap-1.5">
-                        <Users className="w-4 h-4 text-[#0891b2] shrink-0" />
-                        <span>
-                          {pub.authors.map((author, idx) => (
-                            <span key={idx}>
-                              <span className={author.includes('Fahmi') ? 'font-bold text-[#0c282d] underline decoration-[#6FD4E1]' : 'text-[#2d5f68]'}>
-                                {author}
-                              </span>
-                              {idx < pub.authors.length - 1 ? ', ' : ''}
-                            </span>
-                          ))}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <BookOpen className="w-4 h-4 text-[#0891b2] shrink-0" />
-                        <span className="italic font-medium text-[#0c282d]">{pub.journal}</span>
-                        {pub.volumeIssue && <span className="font-mono text-xs">({pub.volumeIssue})</span>}
-                      </div>
-                    </div>
-
-                    {/* Key Performance Metrics HUD */}
-                    {pub.metrics && Object.keys(pub.metrics).length > 0 && (
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
-                        {Object.entries(pub.metrics).map(([key, val], idx) => (
-                          <div key={idx} className="p-3.5 rounded-xl bg-[#E2F4F3]/60 border border-[#B9E7E6]">
-                            <div className="text-xl md:text-2xl font-mono font-bold text-[#0891b2] tracking-tight">{val}</div>
-                            <div className="text-[11px] font-mono uppercase tracking-wider text-[#527d85] font-semibold mt-0.5">
-                              {key.replace(/_/g, ' ')}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-
-                    {/* Abstract / Summary */}
-                    {pub.abstract && (
-                      <div className="mb-6 p-4 rounded-xl bg-[#E2F4F3]/30 border border-[#B9E7E6]/70 text-xs sm:text-sm text-[#2d5a63] leading-relaxed">
-                        <span className="font-bold text-[#0c282d]">Abstract: </span>
-                        {pub.abstract}
-                      </div>
-                    )}
-
-                    {/* Tags & Action Buttons */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-[#B9E7E6]/70">
-                      <div className="flex flex-wrap gap-1.5">
-                        {pub.tags?.map((tag, idx) => (
-                          <span key={idx} className="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-[#E2F4F3] border border-[#B9E7E6] text-[#0c282d]">
-                            #{tag}
+                return (
+                  <motion.article
+                    key={pub.id}
+                    initial={{ opacity: 0, y: 12 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={motionTokens.viewport}
+                    transition={{ duration: 0.35, delay: pubIdx * 0.06, ease: EASE }}
+                    className="overflow-hidden rounded-2xl border border-[#0c282d]/10 bg-white hover:border-[#0891b2]/40 shadow-xs transition-colors duration-150"
+                  >
+                    {/* Top Bibliographic Strip */}
+                    <div className="px-6 md:px-8 py-3.5 bg-[#F7FBFB] border-b border-[#0c282d]/10 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-x-6 gap-y-2.5">
+                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+                        <div className="flex items-center gap-2.5 shrink-0">
+                          <span className="font-mono text-xs font-medium text-[#0e7490] tabular-nums">
+                            {String(pubIdx + 1).padStart(2, '0')}
                           </span>
-                        ))}
+                          <span className="w-px h-3 bg-[#0c282d]/15" aria-hidden="true" />
+                          <span className="font-mono text-xs text-[#476f77]">
+                            Peer-reviewed journal
+                          </span>
+                        </div>
+                        {pub.accreditation && (
+                          <span className="px-2 py-0.5 rounded-md text-xs font-mono bg-emerald-50 border border-emerald-200/80 text-emerald-800">
+                            {pub.accreditation}
+                          </span>
+                        )}
                       </div>
 
-                      <div className="flex items-center gap-3 flex-wrap">
-                        {pub.doi && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="border-[#0891b2] text-[#0891b2] hover:bg-[#E2F4F3] font-bold shadow-xs text-xs"
-                            onClick={() => window.open(pub.doi?.startsWith('http') ? pub.doi : `https://doi.org/${pub.doi}`, '_blank')}
-                          >
-                            <ExternalLink className="w-3.5 h-3.5 mr-1.5" />
-                            DOI Paper
-                          </Button>
+                      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-x-2.5 gap-y-1 text-xs">
+                        <div className="flex items-start sm:items-center gap-1.5 text-[#0c282d] font-medium">
+                          <BookOpen className="w-3.5 h-3.5 text-[#0891b2] shrink-0 mt-0.5 sm:mt-0" strokeWidth={1.5} aria-hidden="true" />
+                          <span>{pub.journal}</span>
+                        </div>
+                        {volumeText && (
+                          <div className="flex items-center gap-2.5 pl-5 sm:pl-0">
+                            <span className="hidden sm:inline-block w-px h-3 bg-[#0c282d]/15" aria-hidden="true" />
+                            <span className="font-mono text-[#476f77] tabular-nums">{volumeText}</span>
+                          </div>
                         )}
-                        {pub.url && !pub.doi && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="border-[#0891b2] text-[#0891b2] hover:bg-[#E2F4F3] font-bold shadow-xs text-xs"
-                            onClick={() => window.open(pub.url, '_blank')}
-                          >
-                            <ExternalLink className="w-3.5 h-3.5 mr-1.5" />
-                            View Article
-                          </Button>
-                        )}
-                        {pub.pdfUrl && (
-                          <Button
-                            size="sm"
-                            className="bg-[#6FD4E1] hover:bg-[#B9E7E6] text-[#0c282d] font-bold shadow-xs text-xs"
-                            onClick={() => window.open(pub.pdfUrl, '_blank')}
-                          >
-                            <FileText className="w-3.5 h-3.5 mr-1.5 text-[#0c282d]" />
-                            Download PDF
-                          </Button>
+                        {showSeparateYear && (
+                          <div className="flex items-center gap-2.5 pl-5 sm:pl-0">
+                            <span className="hidden sm:inline-block w-px h-3 bg-[#0c282d]/15" aria-hidden="true" />
+                            <span className="font-mono text-[#476f77] tabular-nums">{pub.year}</span>
+                          </div>
                         )}
                       </div>
                     </div>
-                  </div>
-                </Card>
-              ))}
+
+                    {/* Editorial Body */}
+                    <div
+                      className={
+                        hasMetrics
+                          ? 'grid grid-cols-1 lg:grid-cols-[1.4fr_0.9fr] lg:divide-x lg:divide-[#0c282d]/10'
+                          : ''
+                      }
+                    >
+                      {/* Left Column: Title, Authors, Abstract */}
+                      <div className="p-6 md:p-8 flex flex-col justify-between gap-6">
+                        <div>
+                          <h4 className="text-xl md:text-[1.375rem] font-medium text-[#0c282d] tracking-[-0.015em] leading-[1.3] text-balance mb-3">
+                            {pub.title}
+                          </h4>
+
+                          <div className="flex items-start gap-2 text-sm text-[#476f77]">
+                            <Users className="w-4 h-4 text-[#0891b2] shrink-0 mt-0.5" strokeWidth={1.5} aria-hidden="true" />
+                            <p className="leading-relaxed">
+                              {pub.authors.map((author, idx) => (
+                                <span key={idx}>
+                                  <span
+                                    className={
+                                      author.includes('Fahmi')
+                                        ? 'font-medium text-[#0c282d] underline decoration-[#0891b2]/50 underline-offset-4'
+                                        : 'text-[#2d5f68]'
+                                    }
+                                  >
+                                    {author}
+                                  </span>
+                                  {idx < pub.authors.length - 1 ? ', ' : ''}
+                                </span>
+                              ))}
+                            </p>
+                          </div>
+
+                          {pub.abstract && (
+                            <div className="mt-6 border-l-2 border-[#0891b2]/35 pl-4">
+                              <p className="text-xs font-mono text-[#0e7490] mb-1.5">Abstract</p>
+                              <p className="text-sm text-[#2d5f68] leading-[1.7] max-w-[65ch] text-pretty">
+                                {pub.abstract}
+                              </p>
+                            </div>
+                          )}
+                        </div>
+
+                        {!hasMetrics && ((pub.tags && pub.tags.length > 0) || hasActions) && (
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-[#0c282d]/10">
+                            {pub.tags && pub.tags.length > 0 && (
+                              <div className="flex flex-wrap gap-1.5">
+                                {pub.tags.map((tag, idx) => (
+                                  <span
+                                    key={idx}
+                                    className="px-2.5 py-1 rounded-md text-xs font-mono bg-[#F7FBFB] border border-[#0c282d]/10 text-[#476f77]"
+                                  >
+                                    {tag}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                            {renderActions(false)}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Right Column: Key Findings Ledger, Topics & Actions */}
+                      {hasMetrics && (
+                        <div className="p-6 md:p-8 bg-[#F7FBFB]/60 border-t lg:border-t-0 border-[#0c282d]/10 flex flex-col justify-between gap-6">
+                          <div className="space-y-6">
+                            <div>
+                              <p className="text-xs font-mono text-[#476f77] mb-4">Key findings</p>
+
+                              <div
+                                className={`grid gap-x-6 gap-y-4 ${
+                                metricEntries.length === 1 ? 'grid-cols-1' : 'grid-cols-1 min-[360px]:grid-cols-2'
+                              }`}
+                            >
+                              {metricEntries.map(([key, val], idx) => (
+                                <div
+                                  key={key}
+                                  className="pb-3 border-b border-[#0c282d]/10"
+                                >
+                                  <div
+                                    className={`text-base sm:text-xl font-mono font-medium tabular-nums tracking-tight ${
+                                        idx === 0 ? 'text-[#0e7490]' : 'text-[#0c282d]'
+                                      }`}
+                                    >
+                                      {val}
+                                    </div>
+                                    <div className="text-xs font-mono text-[#476f77] mt-1">
+                                      {formatMetricLabel(key)}
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+
+                            {pub.tags && pub.tags.length > 0 && (
+                              <div>
+                                <p className="text-xs font-mono text-[#476f77] mb-2.5">Topics</p>
+                                <div className="flex flex-wrap gap-1.5">
+                                  {pub.tags.map((tag, idx) => (
+                                    <span
+                                      key={idx}
+                                      className="px-2.5 py-1 rounded-md text-xs font-mono bg-white border border-[#0c282d]/10 text-[#2d5f68]"
+                                    >
+                                      {tag}
+                                    </span>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+
+                          {renderActions(true)}
+                        </div>
+                      )}
+                    </div>
+                  </motion.article>
+                );
+              })}
             </div>
-          </div>
+          </motion.div>
         )}
       </div>
     </div>

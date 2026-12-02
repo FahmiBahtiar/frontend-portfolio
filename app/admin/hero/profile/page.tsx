@@ -1,12 +1,12 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { motion } from 'motion/react';
 import useSWR from 'swr';
-import { Save, User, Sparkles, Plus, X, Loader2 } from 'lucide-react';
+import { Save, User, Eye, Plus, X, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
 import { HeroService } from '@/lib/services/hero';
 import { HeroProfile } from '@/lib/types/admin';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
@@ -60,10 +60,10 @@ export default function HeroProfilePage() {
       };
       await HeroService.updateHeroProfile(updateData);
       await mutate();
-      alert('Profile updated successfully!');
+      toast.success('Profile updated');
     } catch (error) {
       console.error('Failed to save profile:', error);
-      alert(error instanceof Error ? error.message : 'Failed to save profile');
+      toast.error(error instanceof Error ? error.message : 'Failed to save profile');
     } finally {
       setIsSaving(false);
     }
@@ -96,148 +96,148 @@ export default function HeroProfilePage() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-4">
-        <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
-        <p className="text-sm text-muted-foreground animate-pulse">Loading hero profile...</p>
+      <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-3">
+        <Loader2 className="w-8 h-8 animate-spin text-[#0891b2]" />
+        <p className="text-sm text-slate-500">Loading hero profile</p>
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-3">
-        <div className="w-12 h-12 rounded-lg bg-blue-500/10 border border-blue-500/20 flex items-center justify-center">
-          <User className="w-6 h-6 text-blue-500" />
+      <div className="flex items-center gap-3">
+        <div className="w-11 h-11 rounded-xl bg-white border border-slate-200 flex items-center justify-center">
+          <User className="w-5 h-5 text-[#0891b2]" strokeWidth={1.5} />
         </div>
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[#0c282d]">Hero Profile</h1>
-          <p className="text-sm text-muted-foreground">Manage your main introduction and roles</p>
+          <h1 className="text-2xl font-medium tracking-tight text-slate-900">Hero profile</h1>
+          <p className="text-sm text-slate-500">Manage your main introduction and roles</p>
         </div>
-      </motion.div>
+      </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="lg:col-span-2">
-          <Card className="bg-white border border-[#B9E7E6] shadow-sm">
-            <CardHeader className="border-b border-[#B9E7E6] pb-4">
-              <CardTitle className="text-lg">Profile Details</CardTitle>
+        <div className="lg:col-span-2">
+          <Card className="bg-white border border-slate-200 shadow-none">
+            <CardHeader className="border-b border-slate-200 pb-4">
+              <CardTitle className="text-base font-medium text-slate-900">Profile details</CardTitle>
             </CardHeader>
             <CardContent className="pt-6">
               <form onSubmit={handleSubmit} className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <Label>Full Name</Label>
-                    <Input value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} required className="bg-white border border-[#B9E7E6]" />
+                    <Label>Full name</Label>
+                    <Input value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} required className="border-slate-200" />
                   </div>
                   <div className="space-y-2">
-                    <Label>Badge/Role</Label>
-                    <Input value={formData.badge} onChange={(e) => setFormData({ ...formData, badge: e.target.value })} required className="bg-white border border-[#B9E7E6]" placeholder="e.g., Backend Developer" />
+                    <Label>Badge / role</Label>
+                    <Input value={formData.badge} onChange={(e) => setFormData({ ...formData, badge: e.target.value })} required className="border-slate-200" placeholder="Backend developer" />
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Rotating Titles</Label>
-                  <p className="text-xs text-muted-foreground">Titles displayed in rotation on the hero section.</p>
+                  <Label>Rotating titles</Label>
+                  <p className="text-xs text-slate-500">Titles displayed in rotation on the hero section.</p>
                   <div className="space-y-2">
                     {formData.titles.map((title, index) => (
-                      <div key={index} className="flex items-center justify-between p-2 rounded-md bg-white border border-[#B9E7E6]">
-                        <span className="text-sm text-[#0c282d]">{title}</span>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-red-400 hover:text-red-300 hover:bg-red-500/20" onClick={() => removeTitle(index)} type="button">
-                          <X className="w-4 h-4" />
+                      <div key={index} className="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-50 border border-slate-200">
+                        <span className="text-sm text-slate-900">{title}</span>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50" onClick={() => removeTitle(index)} type="button" aria-label="Remove title">
+                          <X className="w-4 h-4" strokeWidth={1.5} />
                         </Button>
                       </div>
                     ))}
                   </div>
                   <div className="flex gap-2 pt-2">
-                    <Input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addTitle())} className="bg-white border border-[#B9E7E6]" placeholder="Add new title" />
-                    <Button type="button" variant="secondary" onClick={addTitle} className="bg-blue-500/20 text-blue-400 hover:bg-blue-500/30">
-                      <Plus className="w-4 h-4 mr-2" /> Add
+                    <Input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addTitle())} className="border-slate-200" placeholder="Add new title" />
+                    <Button type="button" variant="outline" onClick={addTitle} className="border-slate-200">
+                      <Plus className="w-4 h-4 mr-1.5" strokeWidth={1.5} /> Add
                     </Button>
                   </div>
                 </div>
 
                 <div className="space-y-2">
                   <Label>Passions</Label>
-                  <Input value={formData.passions} onChange={(e) => setFormData({ ...formData, passions: e.target.value })} required className="bg-white border border-[#B9E7E6]" placeholder="e.g., Coding • Aviation • Mountaineering" />
+                  <Input value={formData.passions} onChange={(e) => setFormData({ ...formData, passions: e.target.value })} required className="border-slate-200" placeholder="Coding · Aviation · Mountaineering" />
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Hero Description</Label>
-                  <Textarea value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} required rows={3} className="bg-white border border-[#B9E7E6] resize-none" />
+                  <Label>Hero description</Label>
+                  <Textarea value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} required rows={3} className="border-slate-200 resize-none" />
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
                     <Label>Status</Label>
-                    <Input value={formData.status} onChange={(e) => setFormData({ ...formData, status: e.target.value })} required className="bg-white border border-[#B9E7E6]" />
+                    <Input value={formData.status} onChange={(e) => setFormData({ ...formData, status: e.target.value })} required className="border-slate-200" />
                   </div>
                   <div className="space-y-2">
                     <Label>Location</Label>
-                    <Input value={formData.location} onChange={(e) => setFormData({ ...formData, location: e.target.value })} required className="bg-white border border-[#B9E7E6]" />
+                    <Input value={formData.location} onChange={(e) => setFormData({ ...formData, location: e.target.value })} required className="border-slate-200" />
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Tech Stack</Label>
-                  <p className="text-xs text-muted-foreground">Manage your technology stack references.</p>
+                  <Label>Tech stack</Label>
+                  <p className="text-xs text-slate-500">Manage your technology stack references.</p>
                   <div className="space-y-2">
                     {formData.techStack.map((item, index) => (
-                      <div key={index} className="flex items-center gap-2 p-2 rounded-md bg-white border border-[#B9E7E6]">
+                      <div key={index} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-50 border border-slate-200">
                         <div className="flex-1 grid grid-cols-3 gap-2">
-                          <span className="text-sm font-mono text-cyan-400">{item.callsign}</span>
-                          <span className="text-sm text-[#0c282d]">{item.label}</span>
-                          <span className="text-sm text-muted-foreground">{item.icon}</span>
+                          <span className="text-sm font-mono text-[#0891b2]">{item.callsign}</span>
+                          <span className="text-sm text-slate-900">{item.label}</span>
+                          <span className="text-sm text-slate-500">{item.icon}</span>
                         </div>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-red-400 hover:bg-red-500/20" onClick={() => removeTechStackItem(index)} type="button">
-                          <X className="w-4 h-4" />
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-red-600 hover:bg-red-50" onClick={() => removeTechStackItem(index)} type="button" aria-label="Remove tech stack item">
+                          <X className="w-4 h-4" strokeWidth={1.5} />
                         </Button>
                       </div>
                     ))}
                   </div>
-                  <div className="grid grid-cols-4 gap-2 pt-2">
-                    <Input value={newTechStackItem.callsign} onChange={(e) => setNewTechStackItem({ ...newTechStackItem, callsign: e.target.value })} className="bg-white border border-[#B9E7E6]" placeholder="Callsign" />
-                    <Input value={newTechStackItem.label} onChange={(e) => setNewTechStackItem({ ...newTechStackItem, label: e.target.value })} className="bg-white border border-[#B9E7E6]" placeholder="Label" />
-                    <Input value={newTechStackItem.icon} onChange={(e) => setNewTechStackItem({ ...newTechStackItem, icon: e.target.value })} className="bg-white border border-[#B9E7E6]" placeholder="Icon" />
-                    <Button type="button" variant="secondary" onClick={addTechStackItem} className="bg-blue-500/20 text-blue-400 hover:bg-blue-500/30">
-                      <Plus className="w-4 h-4 mr-2" /> Add
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 pt-2">
+                    <Input value={newTechStackItem.callsign} onChange={(e) => setNewTechStackItem({ ...newTechStackItem, callsign: e.target.value })} className="border-slate-200" placeholder="Callsign" />
+                    <Input value={newTechStackItem.label} onChange={(e) => setNewTechStackItem({ ...newTechStackItem, label: e.target.value })} className="border-slate-200" placeholder="Label" />
+                    <Input value={newTechStackItem.icon} onChange={(e) => setNewTechStackItem({ ...newTechStackItem, icon: e.target.value })} className="border-slate-200" placeholder="Icon" />
+                    <Button type="button" variant="outline" onClick={addTechStackItem} className="border-slate-200">
+                      <Plus className="w-4 h-4 mr-1.5" strokeWidth={1.5} /> Add
                     </Button>
                   </div>
                 </div>
 
                 <div className="pt-4">
-                  <Button type="submit" disabled={isSaving} className="w-full bg-[#6FD4E1] hover:bg-[#B9E7E6] text-[#0c282d] font-bold shadow-sm">
-                    {isSaving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
-                    {isSaving ? 'Saving...' : 'Save Changes'}
+                  <Button type="submit" disabled={isSaving} className="w-full bg-[#0891b2] hover:bg-[#0e7490] text-white font-medium">
+                    {isSaving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" strokeWidth={1.5} />}
+                    {isSaving ? 'Saving' : 'Save changes'}
                   </Button>
                 </div>
               </form>
             </CardContent>
           </Card>
-        </motion.div>
+        </div>
 
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
-          <Card className="bg-white border border-[#B9E7E6] shadow-sm sticky top-6">
-            <CardHeader className="border-b border-[#B9E7E6] pb-4 flex flex-row items-center gap-2 space-y-0">
-              <Sparkles className="w-5 h-5 text-yellow-400" />
-              <CardTitle className="text-lg">Preview</CardTitle>
+        <div>
+          <Card className="bg-white border border-slate-200 shadow-none sticky top-6">
+            <CardHeader className="border-b border-slate-200 pb-4 flex flex-row items-center gap-2 space-y-0">
+              <Eye className="w-4 h-4 text-[#0891b2]" strokeWidth={1.5} />
+              <CardTitle className="text-base font-medium text-slate-900">Preview</CardTitle>
             </CardHeader>
             <CardContent className="pt-6">
-              <div className="space-y-4 p-6 rounded-xl bg-blue-500/5 border border-blue-500/20">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20">
-                  <span className="text-blue-400 text-xs font-medium uppercase tracking-wider">{formData.badge || 'BADGE'}</span>
+              <div className="space-y-4 p-5 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="inline-flex items-center px-2.5 py-1 rounded-md bg-cyan-50 border border-cyan-200">
+                  <span className="text-[#0e7490] text-xs font-mono">{formData.badge || 'Badge'}</span>
                 </div>
-                <h1 className="text-3xl font-bold text-[#0c282d] tracking-tight">{formData.name || 'Hero Name'}</h1>
+                <h2 className="text-2xl font-medium text-slate-900 tracking-tight">{formData.name || 'Hero name'}</h2>
                 <div className="space-y-1">
                   {formData.titles.length > 0 ? formData.titles.map((title, index) => (
-                    <p key={index} className="text-blue-400 text-sm font-medium">{title}</p>
+                    <p key={index} className="text-[#0891b2] text-sm font-mono">{title}</p>
                   )) : (
-                    <p className="text-muted-foreground text-sm">Titles will appear here</p>
+                    <p className="text-slate-500 text-sm">Titles will appear here</p>
                   )}
                 </div>
-                <p className="text-sm text-muted-foreground leading-relaxed">{formData.passions || 'Your passions will be listed here.'}</p>
+                <p className="text-sm text-slate-600 leading-relaxed">{formData.passions || 'Your passions will be listed here.'}</p>
               </div>
             </CardContent>
           </Card>
-        </motion.div>
+        </div>
       </div>
     </div>
   );

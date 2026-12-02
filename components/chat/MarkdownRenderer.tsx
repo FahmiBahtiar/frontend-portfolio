@@ -30,9 +30,9 @@ export const MarkdownRenderer = React.memo(function MarkdownRenderer({ content }
         {currentList.items.map((item, idx) => (
           <li key={idx} className="flex items-start gap-2 leading-relaxed">
             {currentList?.type === 'ul' ? (
-              <span className="w-1.5 h-1.5 rounded-full bg-[#6FD4E1] mt-1.5 shrink-0 shadow-xs" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#0891b2] mt-1.5 shrink-0" />
             ) : (
-              <span className="text-[11px] font-semibold text-[#2d5a63] shrink-0 mt-0.5">
+              <span className="text-xs font-medium text-[#476f77] shrink-0 mt-0.5 tabular-nums">
                 {idx + 1}.
               </span>
             )}
@@ -92,13 +92,13 @@ export const MarkdownRenderer = React.memo(function MarkdownRenderer({ content }
     // Markdown Heading (## or ###)
     if (trimmed.startsWith('### ')) {
       elements.push(
-        <h4 key={`h4-${elementKey++}`} className="font-bold text-xs text-[#0c282d] mt-2.5 mb-1">
+        <h4 key={`h4-${elementKey++}`} className="font-semibold text-xs text-[#0c282d] mt-2.5 mb-1">
           {renderInline(trimmed.replace(/^###\s+/, ''))}
         </h4>
       );
     } else if (trimmed.startsWith('## ')) {
       elements.push(
-        <h3 key={`h3-${elementKey++}`} className="font-bold text-sm text-[#0c282d] mt-3 mb-1.5">
+        <h3 key={`h3-${elementKey++}`} className="font-semibold text-sm text-[#0c282d] mt-3 mb-1.5">
           {renderInline(trimmed.replace(/^##\s+/, ''))}
         </h3>
       );
@@ -125,14 +125,14 @@ function renderNode(node: ParsedInlineNode, key: string | number): React.ReactNo
       return (
         <code
           key={key}
-          className="bg-[#B9E7E6]/40 px-1 py-0.5 rounded text-[11px] font-mono text-[#0c282d]"
+          className="bg-[#E2F4F3] px-1 py-0.5 rounded text-xs font-mono text-[#0c282d]"
         >
           {node.content}
         </code>
       );
     case 'bold':
       return (
-        <strong key={key} className="font-semibold text-[#0c282d]">
+        <strong key={key} className="font-medium text-[#0c282d]">
           {node.children && node.children.length > 0
             ? node.children.map((c, i) => renderNode(c, `${key}-b-${i}`))
             : node.content}
@@ -140,9 +140,9 @@ function renderNode(node: ParsedInlineNode, key: string | number): React.ReactNo
       );
     case 'italic':
       return (
-        <em key={key} className="italic text-[#2d5a63]">
+        <span key={key} className="text-[#2d5f68]">
           {node.content}
-        </em>
+        </span>
       );
     case 'link':
       return (
@@ -151,7 +151,7 @@ function renderNode(node: ParsedInlineNode, key: string | number): React.ReactNo
           href={node.href}
           target={node.isExternal ? '_blank' : undefined}
           rel={node.isExternal ? 'noopener noreferrer' : undefined}
-          className="inline-flex items-center gap-0.5 font-medium text-[#0284c7] hover:text-[#0369a1] underline decoration-[#6FD4E1]/80 hover:decoration-[#0284c7] underline-offset-2 transition-colors cursor-pointer break-all"
+          className="inline-flex items-center gap-0.5 font-medium text-[#0e7490] hover:text-[#0c282d] underline decoration-[#6FD4E1]/80 hover:decoration-[#0e7490] underline-offset-2 transition-colors cursor-pointer break-all"
         >
           <span>{node.content}</span>
           {node.isExternal && (

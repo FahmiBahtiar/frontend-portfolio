@@ -2,21 +2,33 @@
 
 import { motion } from 'motion/react';
 import useSWR from 'swr';
-import { Code2, Plane, Mountain, GraduationCap, Briefcase, Trophy, Target, Heart, Code, ArrowRight, type LucideIcon } from 'lucide-react';
+import {
+  Code2,
+  Plane,
+  Mountain,
+  GraduationCap,
+  Briefcase,
+  Trophy,
+  Target,
+  Heart,
+  Code,
+  AlertTriangle,
+  FileText,
+  type LucideIcon,
+} from 'lucide-react';
 import { LanyardCard } from '@/components/features/LanyardCard';
 import { AboutService } from '@/lib/services/about';
-import { Passion, Highlight } from '@/lib/types/admin';
+import { Passion } from '@/lib/types/admin';
 import { Card, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { motionTokens } from '@/lib/motion-tokens';
 
 interface Page2PortfolioProps {
   onNavigate?: (sectionIndex: number) => void;
 }
 
-// Noise grain SVG filter as data URI
-const GRAIN_SVG = `url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E")`;
+const EASE = [0.22, 1, 0.36, 1] as const;
 
-export function Page2Portfolio({ onNavigate }: Page2PortfolioProps = {}) {
+export function Page2Portfolio({ onNavigate: _onNavigate }: Page2PortfolioProps = {}) {
   const { data: passions = [], isLoading: passionsLoading, error: passionsError } = useSWR(
     'passions',
     () => AboutService.getPassions()
@@ -27,21 +39,13 @@ export function Page2Portfolio({ onNavigate }: Page2PortfolioProps = {}) {
   );
 
   const loading = (passionsLoading || highlightsLoading) && passions.length === 0;
-  const error = passionsError || highlightsError ? 'Unable to load portfolio data.' : null;
+  const error = passionsError || highlightsError ? 'Unable to load portfolio data' : null;
 
   const getIcon = (iconName: string): LucideIcon => {
     const iconMap: Record<string, LucideIcon> = {
       Code, Code2, Plane, Mountain, GraduationCap, Briefcase, Trophy, Target, Heart,
     };
     return iconMap[iconName] || Code;
-  };
-
-  const getColorClasses = (_color?: string) => {
-    return 'text-[#0c282d] border-[#B9E7E6] bg-white';
-  };
-
-  const getTextColor = (_color?: string) => {
-    return 'text-[#0c282d]';
   };
 
   const getStatsData = (passion: Passion) => {
@@ -53,201 +57,164 @@ export function Page2Portfolio({ onNavigate }: Page2PortfolioProps = {}) {
   };
 
   return (
-    <div className="relative min-h-screen w-full px-4 md:px-8 py-12 md:py-16 pt-24 lg:pt-28 overflow-hidden">
-      <div
-        className="pointer-events-none absolute inset-0"
-        style={{
-          maskImage: 'linear-gradient(to bottom, transparent 0%, black 12%, black 88%, transparent 100%)',
-          WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, black 12%, black 88%, transparent 100%)',
-        }}
-      >
-        <div
-          className="absolute inset-0"
-          style={{
-            background: 'radial-gradient(ellipse 85% 55% at 50% 35%, rgba(255, 255, 255, 0.85) 0%, rgba(185, 231, 230, 0.3) 50%, transparent 80%)',
-          }}
-        />
-
-        {/* Subtle ambient lighting */}
-        <div className="absolute inset-0 overflow-hidden">
-          <div
-            className="absolute w-[600px] h-[600px] rounded-full opacity-[0.12]"
-            style={{
-              background: 'radial-gradient(circle, rgba(111, 212, 225, 0.4) 0%, transparent 70%)',
-              top: '20%',
-              left: '15%',
-            }}
-          />
-        </div>
-
-        <div
-          className="absolute inset-0 opacity-[0.015]"
-          style={{
-            backgroundImage: GRAIN_SVG,
-            backgroundRepeat: 'repeat',
-            backgroundSize: '256px 256px',
-          }}
-        />
-      </div>
-
-      <div className="max-w-7xl mx-auto relative">
+    <div className="relative min-h-screen w-full px-6 sm:px-8 py-16 md:py-24">
+      <div className="max-w-6xl mx-auto">
         {/* Header */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 12 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-100px" }}
-          transition={{ duration: 0.6 }}
-          className="text-center mb-12 md:mb-16"
+          viewport={motionTokens.viewport}
+          transition={{ duration: 0.4, ease: EASE }}
+          className="mb-12 md:mb-16"
         >
-          <div className="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-white border border-[#B9E7E6] mb-8 rotate-2 hover:rotate-0 transition-transform duration-500 shadow-sm text-[#0891b2]">
-            <Heart className="w-10 h-10 text-[#0891b2]" />
-          </div>
-
-          <h2 className="text-4xl md:text-5xl font-bold text-[#0c282d] mb-4 tracking-tight">About Me</h2>
-          <p className="text-[#2d5f68] max-w-2xl mx-auto text-lg">
-            Pull the lanyard to reveal my identity card
+          <p className="text-xs font-mono text-[#0e7490] mb-2">Identity & background</p>
+          <h2 className="text-3xl md:text-4xl font-medium text-[#0c282d] tracking-tight mb-3">
+            About me
+          </h2>
+          <p className="text-[#2d5f68] max-w-2xl text-base">
+            Click the passport card to inspect biographical details
           </p>
         </motion.div>
 
         {/* Loading State */}
         {loading && (
-          <div className="flex items-center justify-center py-12">
+          <div className="flex items-center justify-center py-16">
             <div className="text-center">
-              <div className="inline-block w-8 h-8 border-2 border-[#6FD4E1] border-t-transparent rounded-full animate-spin mb-4"></div>
-              <p className="text-[#527d85] font-mono">Loading portfolio data...</p>
+              <div className="inline-block w-6 h-6 border-2 border-[#0891b2] border-t-transparent rounded-full animate-spin mb-3" />
+              <p className="text-[#476f77] text-sm font-mono">Loading portfolio data</p>
             </div>
           </div>
         )}
 
         {/* Error State */}
         {error && (
-          <div className="flex items-center justify-center py-12">
+          <div className="flex items-center justify-center py-16">
             <div className="text-center max-w-md">
-              <div className="w-16 h-16 rounded-full bg-red-500/10 border border-red-500/20 flex items-center justify-center mx-auto mb-6">
-                <span className="text-red-500 text-2xl">⚠️</span>
+              <div className="w-12 h-12 rounded-xl bg-red-50 border border-red-200 flex items-center justify-center mx-auto mb-4">
+                <AlertTriangle className="w-5 h-5 text-red-600" strokeWidth={1.5} />
               </div>
-              <p className="text-red-500 font-mono mb-4">{error}</p>
+              <p className="text-red-700 text-sm font-mono">{error}</p>
             </div>
           </div>
         )}
 
         {/* Empty State */}
         {!loading && !error && passions.length === 0 && highlights.length === 0 && (
-          <div className="flex items-center justify-center py-12">
+          <div className="flex items-center justify-center py-16">
             <div className="text-center max-w-md">
-              <div className="text-[#527d85] text-4xl mb-4">📄</div>
-              <p className="text-[#527d85] font-mono">No portfolio data available</p>
+              <FileText className="w-8 h-8 text-[#476f77] mx-auto mb-3" strokeWidth={1.5} />
+              <p className="text-[#476f77] text-sm font-mono">No portfolio data available</p>
             </div>
           </div>
         )}
 
         {/* Main Content */}
         {!loading && !error && (passions.length > 0 || highlights.length > 0) && (
-          <div className="grid grid-cols-1 lg:grid-cols-[1.1fr_1fr] gap-8 lg:gap-12 items-start">
-            {/* Left Side - Lanyard Card */}
+          <div className="grid grid-cols-1 lg:grid-cols-[1.05fr_1fr] gap-8 lg:gap-x-12 lg:gap-y-6 items-stretch">
+            {/* Left Side - Passport Card */}
             <motion.div
-              initial={{ opacity: 0, x: -30 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true, margin: "-100px" }}
-              transition={{ delay: 0.2, duration: 0.6 }}
-              className="flex justify-center lg:sticky lg:top-8"
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={motionTokens.viewport}
+              transition={{ duration: 0.4, delay: 0.06, ease: EASE }}
+              className="flex"
             >
-              <div className="relative w-full">
-                <div className="relative rounded-[32px] border border-[#B9E7E6] bg-white/70 backdrop-blur-xl shadow-sm">
-                  <LanyardCard />
-                </div>
+              <div className="w-full h-full rounded-2xl border border-[#0c282d]/10 bg-white/80 p-4 sm:p-6 shadow-xs flex flex-col">
+                <LanyardCard />
               </div>
             </motion.div>
 
-            {/* Right Side - About Info */}
-            <div className="space-y-8">
+            {/* Right Side - Highlights & Passions */}
+            <div className="flex flex-col gap-6 h-full">
               {/* Highlights */}
               <motion.div
-                initial={{ opacity: 0, x: 30 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true, margin: "-100px" }}
-                transition={{ delay: 0.3, duration: 0.6 }}
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={motionTokens.viewport}
+                transition={{ duration: 0.4, delay: 0.12, ease: EASE }}
+                className="rounded-2xl border border-[#0c282d]/10 bg-white p-5 shadow-xs"
               >
-                <div className="rounded-3xl border border-[#B9E7E6] bg-white/80 p-6 md:p-7 shadow-sm">
-                  <div className="flex items-center gap-4 mb-6">
-                    <h3 className="text-[#0c282d] font-mono font-bold tracking-wider">HIGHLIGHTS</h3>
-                    <div className="flex-1 h-px bg-[#B9E7E6]" />
-                  </div>
+                <div className="flex items-center gap-4 mb-4">
+                  <h3 className="text-sm font-medium text-[#0c282d]">Highlights</h3>
+                  <div className="flex-1 h-px bg-[#0c282d]/10" />
+                </div>
 
-                  <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-2 gap-3">
                   {highlights.map((item, index) => {
                     const Icon = getIcon(item.icon);
                     return (
                       <motion.div
                         key={item.label}
-                        initial={{ opacity: 0, scale: 0.9 }}
-                        whileInView={{ opacity: 1, scale: 1 }}
-                        viewport={{ once: true, margin: "-100px" }}
-                        transition={{ delay: 0.1 * index, duration: 0.5 }}
+                        initial={{ opacity: 0, y: 10 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={motionTokens.viewport}
+                        transition={{ duration: 0.32, delay: index * 0.05, ease: EASE }}
                       >
-                        <Card className="group relative h-full overflow-hidden border border-[#B9E7E6] bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:border-[#6FD4E1] hover:shadow-md">
-                          <CardContent className="p-5 flex flex-col items-center text-center">
-                            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl border border-[#B9E7E6] bg-[#E2F4F3] text-[#0891b2]">
-                              <Icon className="w-6 h-6 text-[#0891b2] group-hover:scale-110 transition-transform" strokeWidth={1.5} />
+                        <Card className="h-full border border-[#0c282d]/10 bg-[#F7FBFB] shadow-none hover:border-[#0891b2]/40 hover:-translate-y-0.5 transition-[transform,border-color] duration-150">
+                          <CardContent className="p-4 flex flex-col items-start">
+                            <div className="mb-2.5 flex h-8 w-8 items-center justify-center rounded-lg border border-[#0c282d]/10 bg-white text-[#0891b2]">
+                              <Icon className="w-4 h-4" strokeWidth={1.5} />
                             </div>
-                            <p className="text-[#527d85] text-xs font-mono mb-1 uppercase tracking-wider">{item.label}</p>
-                            <p className="text-[#0c282d] text-lg font-bold">{item.value}</p>
+                            <p className="text-[#476f77] text-xs font-mono mb-0.5">{item.label}</p>
+                            <p className="text-[#0c282d] text-base sm:text-lg font-medium tabular-nums">{item.value}</p>
                           </CardContent>
                         </Card>
                       </motion.div>
                     );
                   })}
-                  </div>
                 </div>
               </motion.div>
 
               {/* Three Passions */}
               <motion.div
-                initial={{ opacity: 0, x: 30 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true, margin: "-100px" }}
-                transition={{ duration: 0.6 }}
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={motionTokens.viewport}
+                transition={{ duration: 0.4, delay: 0.16, ease: EASE }}
+                className="rounded-2xl border border-[#0c282d]/10 bg-white p-5 shadow-xs flex-1 flex flex-col justify-between"
               >
-                <div className="rounded-3xl border border-[#B9E7E6] bg-white/80 p-6 md:p-7 shadow-sm">
-                  <div className="flex items-center gap-4 mb-6">
-                    <h3 className="text-[#0c282d] font-mono font-bold tracking-wider">MY THREE PASSIONS</h3>
-                    <div className="flex-1 h-px bg-[#B9E7E6]" />
-                  </div>
+                <div className="flex items-center gap-4 mb-4">
+                  <h3 className="text-sm font-medium text-[#0c282d]">Three passions</h3>
+                  <div className="flex-1 h-px bg-[#0c282d]/10" />
+                </div>
 
-                  <div className="space-y-4">
+                <div className="space-y-3">
                   {passions.map((passion, index) => {
                     const Icon = getIcon(passion.icon);
                     const statsData = getStatsData(passion);
-                    const cleanTitle = passion.title;
-                    
+
                     return (
                       <motion.div
                         key={passion.title}
-                        initial={{ opacity: 0, x: 30 }}
-                        whileInView={{ opacity: 1, x: 0 }}
-                        viewport={{ once: true, margin: "-50px" }}
-                        transition={{ delay: index * 0.1, duration: 0.6 }}
+                        initial={{ opacity: 0, y: 10 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={motionTokens.viewport}
+                        transition={{ duration: 0.32, delay: index * 0.06, ease: EASE }}
                       >
-                        <Card className="group relative overflow-hidden border border-[#B9E7E6] bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:border-[#6FD4E1] hover:shadow-md">
-                          <CardContent className="p-5">
-                            <div className="flex items-start gap-5">
-                              {/* Icon */}
-                              <div className="w-14 h-14 rounded-xl flex items-center justify-center shrink-0 border border-[#B9E7E6] bg-[#E2F4F3] text-[#0891b2] transition-transform group-hover:scale-105">
-                                <Icon className="w-7 h-7 text-[#0891b2]" strokeWidth={1.5} />
+                        <Card className="border border-[#0c282d]/10 bg-[#F7FBFB] shadow-none hover:border-[#0891b2]/40 hover:-translate-y-0.5 transition-[transform,border-color] duration-150">
+                          <CardContent className="p-4">
+                            <div className="flex items-start gap-3.5">
+                              <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 border border-[#0c282d]/10 bg-white text-[#0891b2]">
+                                <Icon className="w-4 h-4" strokeWidth={1.5} />
                               </div>
 
-                              {/* Content */}
-                              <div className="flex-1 min-w-0 pt-1">
-                                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 mb-2">
-                                  <h4 className="text-[#0c282d] font-bold text-lg leading-tight">{cleanTitle}</h4>
-                                  <div className="text-left sm:text-right shrink-0">
-                                    <p className="font-mono font-bold text-[#0891b2]">
+                              <div className="flex-1 min-w-0">
+                                <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 mb-1">
+                                  <h4 className="text-[#0c282d] font-medium text-sm sm:text-base leading-snug">
+                                    {passion.title}
+                                  </h4>
+                                  <div className="flex items-baseline gap-1.5 shrink-0">
+                                    <span className="font-mono font-medium text-sm tabular-nums text-[#0e7490]">
                                       {statsData.value}
-                                    </p>
-                                    <p className="text-[#527d85] text-xs font-mono uppercase tracking-wider">{statsData.label}</p>
+                                    </span>
+                                    <span className="text-[#476f77] text-xs font-mono">
+                                      {statsData.label}
+                                    </span>
                                   </div>
                                 </div>
-                                <p className="text-[#2d5f68] text-sm leading-relaxed">{passion.description}</p>
+                                <p className="text-[#2d5f68] text-xs sm:text-sm leading-relaxed">
+                                  {passion.description}
+                                </p>
                               </div>
                             </div>
                           </CardContent>
@@ -255,26 +222,7 @@ export function Page2Portfolio({ onNavigate }: Page2PortfolioProps = {}) {
                       </motion.div>
                     );
                   })}
-                  </div>
                 </div>
-              </motion.div>
-
-              {/* Call to Action */}
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-100px" }}
-                transition={{ duration: 0.6 }}
-                className="text-center lg:text-left pt-6"
-              >
-                <Button 
-                  size="lg" 
-                  className="bg-[#6FD4E1] text-[#0c282d] hover:bg-[#B9E7E6] font-bold rounded-full px-8 py-3 group transition-colors shadow-md"
-                  onClick={() => onNavigate && onNavigate(4)}
-                >
-                  Let&apos;s Collaborate
-                  <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
-                </Button>
               </motion.div>
             </div>
           </div>

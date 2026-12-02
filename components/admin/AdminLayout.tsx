@@ -7,6 +7,7 @@ import { usePathname } from 'next/navigation';
 import { useSession, signOut } from 'next-auth/react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Logo } from '@/components/ui/logo';
+import { Toaster } from '@/components/ui/sonner';
 import {
   Home,
   User,
@@ -29,7 +30,7 @@ import {
   Share2,
   CreditCard,
   Flame,
-  Sparkles,
+  Star,
   Layers,
   BookOpen,
   Trophy,
@@ -78,20 +79,21 @@ export function AdminLayout({ children }: AdminLayoutProps) {
   // Timeout ref for smooth popout hover transitions
   const popoutCloseTimeout = useRef<NodeJS.Timeout | null>(null);
 
-  // Track which area is being hovered for scroll control
-  const [hoveredArea, setHoveredArea] = useState<'sidebar' | 'main' | null>(null);
+  // Auto-expand menu group matching current path, merged with per-path user toggles
+  const activeGroupLabel = pathname?.startsWith('/admin/hero')
+    ? 'Hero Section'
+    : pathname?.startsWith('/admin/about')
+      ? 'About & Portfolio'
+      : pathname?.startsWith('/admin/education')
+        ? 'Education'
+        : pathname?.startsWith('/admin/projects')
+          ? 'Experience & Projects'
+          : null;
 
-  // Auto-expand menu items based on current path
-  const getInitialExpandedItems = () => {
-    const expanded: string[] = [];
-    if (pathname?.startsWith('/admin/hero')) expanded.push('Hero Section');
-    if (pathname?.startsWith('/admin/about')) expanded.push('About & Portfolio');
-    if (pathname?.startsWith('/admin/education')) expanded.push('Education');
-    if (pathname?.startsWith('/admin/projects')) expanded.push('Experience & Projects');
-    return expanded;
-  };
-
-  const [expandedItems, setExpandedItems] = useState<string[]>(getInitialExpandedItems());
+  const [toggledState, setToggledState] = useState<{
+    path: string | null;
+    overrides: Record<string, boolean>;
+  }>({ path: pathname, overrides: {} });
 
   // Responsive listener
   useEffect(() => {
@@ -110,15 +112,10 @@ export function AdminLayout({ children }: AdminLayoutProps) {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // Update expanded items when pathname changes
-  useEffect(() => {
-    setExpandedItems(getInitialExpandedItems());
-  }, [pathname]);
-
-  // Maintain Arctic Ice theme
+  // Maintain neutral light theme for Admin CMS
   useEffect(() => {
     document.documentElement.classList.remove('dark');
-    document.body.style.backgroundColor = '#E2F4F3';
+    document.body.style.backgroundColor = '#F5F7FA';
     return () => {
       document.body.style.backgroundColor = '';
     };
@@ -126,7 +123,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
 
   const navSections: NavSection[] = [
     {
-      title: 'MENU UTAMA',
+      title: 'Main',
       items: [
         {
           label: 'Dashboard',
@@ -136,7 +133,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
       ],
     },
     {
-      title: 'MASTER & KONTEN',
+      title: 'Content',
       items: [
         {
           label: 'Hero Section',
@@ -154,7 +151,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
           subItems: [
             { label: 'Lanyard Card', href: '/admin/about/lanyard', icon: CreditCard },
             { label: 'Passions', href: '/admin/about/passions', icon: Flame },
-            { label: 'Highlights', href: '/admin/about/highlights', icon: Sparkles },
+            { label: 'Highlights', href: '/admin/about/highlights', icon: Star },
             { label: 'Skills Hangar', href: '/admin/about/skills', icon: Layers },
           ],
         },
@@ -185,7 +182,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
       ],
     },
     {
-      title: 'KOMUNIKASI & PESAN',
+      title: 'Communication',
       items: [
         {
           label: 'Contact Channels',
@@ -200,7 +197,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
       ],
     },
     {
-      title: 'SISTEM & PENGATURAN',
+      title: 'System',
       items: [
         {
           label: 'User Management',
@@ -216,15 +213,29 @@ export function AdminLayout({ children }: AdminLayoutProps) {
     },
   ];
 
+  const currentOverrides = toggledState.path === pathname ? toggledState.overrides : {};
+  const expandedItems = navSections
+    .flatMap((s) => s.items)
+    .filter((item) => currentOverrides[item.label] ?? (item.label === activeGroupLabel))
+    .map((item) => item.label);
+
   const toggleSidebar = () => {
     setIsSidebarOpen((prev) => !prev);
     setPopoutItem(null);
   };
 
   const toggleExpanded = (label: string) => {
-    setExpandedItems((prev) =>
-      prev.includes(label) ? prev.filter((item) => item !== label) : [...prev, label]
-    );
+    setToggledState((prev) => {
+      const baseOverrides = prev.path === pathname ? prev.overrides : {};
+      const currentlyExpanded = baseOverrides[label] ?? (label === activeGroupLabel);
+      return {
+        path: pathname,
+        overrides: {
+          ...baseOverrides,
+          [label]: !currentlyExpanded,
+        },
+      };
+    });
   };
 
   const isActive = (item: NavItem) => {
@@ -249,9 +260,10 @@ export function AdminLayout({ children }: AdminLayoutProps) {
       clearTimeout(popoutCloseTimeout.current);
     }
     const rect = e.currentTarget.getBoundingClientRect();
+    const maxTop = typeof window !== 'undefined' ? window.innerHeight - 280 : 520;
     setPopoutItem({
       item,
-      top: rect.top,
+      top: Math.max(12, Math.min(rect.top - 6, maxTop)),
     });
   };
 
@@ -274,71 +286,66 @@ export function AdminLayout({ children }: AdminLayoutProps) {
     }, 150);
   };
 
-  // Determine sidebar width based on desktop and open state
   const sidebarWidth = isDesktop ? (isSidebarOpen ? 260 : 72) : 260;
 
   return (
-    <div className="min-h-screen h-screen bg-[#E2F4F3] text-[#0c282d] overflow-hidden overscroll-behavior-contain">
-      {/* Sidebar - Smooth synchronized transition without spring conflict */}
+    <div className="min-h-screen h-screen bg-[#F5F7FA] text-slate-900 overflow-hidden overscroll-behavior-contain">
+      <Toaster position="top-right" richColors />
+
+      {/* Sidebar */}
       <aside
-        className="fixed left-0 top-0 h-full bg-white border-r border-[#B9E7E6] shadow-sm flex flex-col flex-shrink-0 z-30 transition-[width,transform] duration-250 ease-in-out"
+        className="fixed left-0 top-0 h-full bg-white border-r border-slate-200 flex flex-col shrink-0 z-30 transition-[width,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]"
         style={{
           width: `${sidebarWidth}px`,
           transform: !isDesktop && !isSidebarOpen ? 'translateX(-100%)' : 'translateX(0)',
         }}
-        onMouseEnter={() => setHoveredArea('sidebar')}
-        onMouseLeave={() => setHoveredArea(null)}
       >
-        {/* Logo & Header Section - Single clean logo area (NO duplicate toggle button!) */}
-        <div className="h-16 px-4 border-b border-[#B9E7E6] flex items-center flex-shrink-0 bg-white">
+        {/* Logo & Header */}
+        <div className="h-16 px-4 border-b border-slate-200 flex items-center shrink-0 bg-white">
           <Link
             href="/admin"
             className="flex items-center gap-3 w-full overflow-hidden"
           >
-            <div className="w-9 h-9 flex-shrink-0 flex items-center justify-center">
-              <Logo size={34} />
+            <div className="w-9 h-9 shrink-0 flex items-center justify-center">
+              <Logo size={32} />
             </div>
             <div
-              className={`min-w-0 transition-all duration-200 overflow-hidden ${
+              className={`min-w-0 transition-opacity duration-150 overflow-hidden ${
                 isCollapsed ? 'opacity-0 max-w-0 pointer-events-none' : 'opacity-100 max-w-[180px]'
               }`}
             >
-              <h1 className="text-[#0c282d] font-bold text-base leading-tight truncate whitespace-nowrap">
-                Admin Panel
+              <h1 className="text-slate-900 font-medium text-sm leading-tight truncate whitespace-nowrap">
+                Admin panel
               </h1>
-              <p className="text-[#527d85] text-xs font-semibold truncate whitespace-nowrap">
+              <p className="text-slate-500 text-xs truncate whitespace-nowrap">
                 Portfolio CMS
               </p>
             </div>
           </Link>
         </div>
 
-        {/* Navigation - Scrollable */}
+        {/* Navigation */}
         <nav
-          className={`flex-1 py-3 space-y-3 overflow-x-hidden scrollbar-thin scrollbar-thumb-[#B9E7E6] scrollbar-track-transparent ${
+          className={`flex-1 py-3 space-y-4 overflow-y-auto overflow-x-hidden ${
             isCollapsed ? 'px-2' : 'px-3'
-          } ${
-            hoveredArea === 'sidebar' ? 'overflow-y-auto' : 'overflow-y-hidden'
           }`}
         >
           {navSections.map((section, sIndex) => (
             <div key={section.title} className="space-y-1">
-              {/* Category / Section Header */}
               <div
-                className={`transition-all duration-200 overflow-hidden whitespace-nowrap ${
+                className={`transition-opacity duration-150 overflow-hidden whitespace-nowrap ${
                   isCollapsed
                     ? 'opacity-0 h-0 my-0 py-0'
-                    : 'opacity-100 px-3 pt-2 pb-1 text-[11px] font-bold font-mono tracking-wider text-[#527d85] uppercase'
+                    : 'opacity-100 px-3 pt-2 pb-1 text-xs font-medium text-slate-500'
                 }`}
               >
                 {section.title}
               </div>
               {isCollapsed && sIndex > 0 && (
-                <div className="my-2 border-t border-[#B9E7E6]/60 w-8 mx-auto" />
+                <div className="my-2 border-t border-slate-200 w-8 mx-auto" />
               )}
 
-              {/* Section Items */}
-              <div className="space-y-1">
+              <div className="space-y-0.5">
                 {section.items.map((item) => {
                   const Icon = item.icon;
                   const active = isActive(item);
@@ -365,33 +372,34 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                               toggleExpanded(item.label);
                             }
                           }}
-                          className={`w-full flex items-center rounded-xl transition-all active:scale-[0.98] ${
+                          className={`w-full flex items-center rounded-lg transition-colors duration-150 cursor-pointer ${
                             isCollapsed
-                              ? 'justify-center p-2.5 h-11'
-                              : 'justify-between px-3 py-2 h-10'
+                              ? 'justify-center p-2 h-10'
+                              : 'justify-between px-3 h-9'
                           } ${
                             !isCollapsed && isExpanded
-                              ? 'bg-[#E2F4F3]/80 border border-[#B9E7E6]/70 text-[#0c282d] font-bold shadow-xs'
+                              ? 'bg-slate-100 text-slate-900 font-medium'
                               : active
                               ? isCollapsed
-                                ? 'bg-[#6FD4E1] text-[#0c282d] font-bold shadow-sm'
-                                : 'bg-[#E2F4F3]/40 text-[#0891b2] font-semibold hover:bg-[#E2F4F3]'
-                              : 'text-[#1e4a52] hover:bg-[#E2F4F3]/60 hover:text-[#0c282d]'
+                                ? 'bg-[#0891b2] text-white font-medium'
+                                : 'bg-cyan-50 text-[#0e7490] font-medium'
+                              : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                           }`}
                           aria-label={item.label}
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
                             <Icon
-                              className={`w-4 h-4 flex-shrink-0 transition-colors ${
+                              className={`w-4 h-4 shrink-0 ${
                                 isCollapsed && active
-                                  ? 'text-[#0c282d]'
-                                  : isExpanded
+                                  ? 'text-white'
+                                  : active || isExpanded
                                   ? 'text-[#0891b2]'
-                                  : 'text-[#527d85]'
+                                  : 'text-slate-500'
                               }`}
+                              strokeWidth={1.5}
                             />
                             <span
-                              className={`font-semibold text-sm truncate whitespace-nowrap transition-all duration-200 ${
+                              className={`text-sm truncate whitespace-nowrap ${
                                 isCollapsed
                                   ? 'opacity-0 max-w-0 overflow-hidden'
                                   : 'opacity-100 max-w-[150px]'
@@ -402,45 +410,41 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                           </div>
 
                           <div
-                            className={`text-[#527d85] transition-all duration-200 flex-shrink-0 ${
+                            className={`text-slate-400 shrink-0 ${
                               isCollapsed ? 'opacity-0 w-0 overflow-hidden' : 'opacity-100'
                             }`}
                           >
                             <ChevronDown
-                              className={`w-4 h-4 transition-transform duration-200 ${
+                              className={`w-4 h-4 transition-transform duration-150 ${
                                 isExpanded ? 'rotate-0' : '-rotate-90'
                               }`}
+                              strokeWidth={1.5}
                             />
                           </div>
                         </button>
                       ) : (
                         <Link
                           href={item.href}
-                          className={`w-full flex items-center rounded-xl transition-all active:scale-[0.98] ${
+                          className={`w-full flex items-center rounded-lg transition-colors duration-150 ${
                             isCollapsed
-                              ? 'justify-center p-2.5 h-11'
-                              : 'justify-between px-3 py-2 h-10'
+                              ? 'justify-center p-2 h-10'
+                              : 'justify-between px-3 h-9'
                           } ${
                             active
-                              ? isCollapsed
-                                ? 'bg-[#6FD4E1] text-[#0c282d] font-bold shadow-sm'
-                                : 'bg-[#0c282d] text-white font-bold shadow-md shadow-[#0c282d]/10'
-                              : 'text-[#1e4a52] hover:bg-[#E2F4F3]/70 hover:text-[#0c282d]'
+                              ? 'bg-slate-900 text-white font-medium'
+                              : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                           }`}
                           aria-label={item.label}
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
                             <Icon
-                              className={`w-4 h-4 flex-shrink-0 transition-colors ${
-                                active
-                                  ? isCollapsed
-                                    ? 'text-[#0c282d]'
-                                    : 'text-white'
-                                  : 'text-[#527d85]'
+                              className={`w-4 h-4 shrink-0 ${
+                                active ? 'text-white' : 'text-slate-500'
                               }`}
+                              strokeWidth={1.5}
                             />
                             <span
-                              className={`font-semibold text-sm truncate whitespace-nowrap transition-all duration-200 ${
+                              className={`text-sm truncate whitespace-nowrap ${
                                 isCollapsed
                                   ? 'opacity-0 max-w-0 overflow-hidden'
                                   : 'opacity-100 max-w-[150px]'
@@ -450,62 +454,53 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                             </span>
                           </div>
                           {item.badge && !isCollapsed && (
-                            <span className="bg-[#6FD4E1] text-[#0c282d] font-bold text-xs px-2 py-0.5 rounded-full">
+                            <span className="bg-[#0891b2] text-white font-mono tabular-nums text-xs px-2 py-0.5 rounded-md">
                               {item.badge}
                             </span>
                           )}
                         </Link>
                       )}
 
-                      {/* Sub-items with Curved L-shape Tree Connector Lines */}
-                      <AnimatePresence>
-                        {!isCollapsed && hasSubItems && isExpanded && (
-                          <motion.div
-                            initial={{ height: 0, opacity: 0 }}
-                            animate={{ height: 'auto', opacity: 1 }}
-                            exit={{ height: 0, opacity: 0 }}
-                            transition={{ duration: 0.2 }}
-                            className="relative pl-6 ml-3 mt-1 space-y-1 overflow-hidden"
-                          >
-                            {/* Continuous vertical trunk line ending at center of last item */}
-                            <div
-                              className="absolute left-[5px] top-0 w-[1.5px] bg-[#B9E7E6]"
-                              style={{ bottom: '18px' }}
-                            />
+                      {/* Sub-items */}
+                      {!isCollapsed && hasSubItems && isExpanded && (
+                        <div className="relative pl-6 ml-3 mt-1 space-y-0.5">
+                          <div
+                            className="absolute left-1.5 top-0 w-px bg-slate-200"
+                            style={{ bottom: '16px' }}
+                          />
 
-                            {item.subItems?.map((subItem) => {
-                              const subActive = pathname === subItem.href;
-                              const SubIcon = subItem.icon;
+                          {item.subItems?.map((subItem) => {
+                            const subActive = pathname === subItem.href;
+                            const SubIcon = subItem.icon;
 
-                              return (
-                                <div
-                                  key={subItem.href}
-                                  className="relative flex items-center min-h-[36px]"
+                            return (
+                              <div
+                                key={subItem.href}
+                                className="relative flex items-center min-h-8"
+                              >
+                                <span className="absolute -left-[18px] top-1/2 -translate-y-full w-3.5 h-3.5 border-b border-l border-slate-200 rounded-bl-md pointer-events-none" />
+
+                                <Link
+                                  href={subItem.href}
+                                  className={`w-full flex items-center gap-2.5 px-3 h-8 rounded-lg text-xs transition-colors duration-150 ${
+                                    subActive
+                                      ? 'bg-slate-900 text-white font-medium'
+                                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                                  }`}
                                 >
-                                  {/* Curved L branch connector: (╰─) */}
-                                  <span className="absolute -left-[19px] top-1/2 -translate-y-full w-3.5 h-3.5 border-b-[1.5px] border-l-[1.5px] border-[#B9E7E6] rounded-bl-lg pointer-events-none" />
-
-                                  <Link
-                                    href={subItem.href}
-                                    className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition-all active:scale-[0.98] ${
-                                      subActive
-                                        ? 'bg-[#0c282d] text-white font-bold shadow-md shadow-[#0c282d]/10'
-                                        : 'text-[#527d85] hover:bg-[#E2F4F3]/80 hover:text-[#0c282d] font-medium'
+                                  <SubIcon
+                                    className={`w-3.5 h-3.5 shrink-0 ${
+                                      subActive ? 'text-white' : 'text-slate-500'
                                     }`}
-                                  >
-                                    <SubIcon
-                                      className={`w-3.5 h-3.5 flex-shrink-0 ${
-                                        subActive ? 'text-white' : 'text-[#527d85]'
-                                      }`}
-                                    />
-                                    <span className="truncate">{subItem.label}</span>
-                                  </Link>
-                                </div>
-                              );
-                            })}
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
+                                    strokeWidth={1.5}
+                                  />
+                                  <span className="truncate">{subItem.label}</span>
+                                </Link>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
                   );
                 })}
@@ -514,11 +509,11 @@ export function AdminLayout({ children }: AdminLayoutProps) {
           ))}
         </nav>
 
-        {/* User Section - Bottom */}
-        <div className="flex-shrink-0 p-3 border-t border-[#B9E7E6] bg-[#E2F4F3]/30">
+        {/* User Section */}
+        <div className="shrink-0 p-3 border-t border-slate-200 bg-slate-50">
           {status === 'loading' ? (
-            <div className="animate-pulse flex items-center justify-center p-2">
-              <div className="w-9 h-9 rounded-full bg-[#B9E7E6]" />
+            <div className="flex items-center justify-center p-2">
+              <div className="w-9 h-9 rounded-full bg-slate-200" />
             </div>
           ) : session?.user ? (
             <div className="flex flex-col gap-2">
@@ -533,12 +528,12 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                     alt={session.user.name || 'User'}
                     width={36}
                     height={36}
-                    className="w-9 h-9 rounded-full object-cover border border-[#B9E7E6] flex-shrink-0"
+                    className="w-9 h-9 rounded-full object-cover border border-slate-200 shrink-0"
                     title={isCollapsed ? `${session.user.name} (${session.user.role})` : undefined}
                   />
                 ) : (
                   <div
-                    className="w-9 h-9 rounded-full bg-[#6FD4E1] flex items-center justify-center text-[#0c282d] font-bold shadow-sm text-sm flex-shrink-0"
+                    className="w-9 h-9 rounded-full bg-[#0891b2] flex items-center justify-center text-white font-medium text-xs shrink-0"
                     title={isCollapsed ? `${session.user.name} (${session.user.role})` : undefined}
                   >
                     {session.user.name
@@ -550,19 +545,19 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                   </div>
                 )}
                 <div
-                  className={`min-w-0 transition-all duration-200 overflow-hidden ${
+                  className={`min-w-0 overflow-hidden ${
                     isCollapsed ? 'opacity-0 max-w-0' : 'opacity-100 max-w-[140px]'
                   }`}
                 >
-                  <p className="text-[#0c282d] text-xs font-bold truncate whitespace-nowrap">
+                  <p className="text-slate-900 text-xs font-medium truncate whitespace-nowrap">
                     {session.user.name || 'User'}
                   </p>
                   <div className="flex items-center gap-1.5">
-                    <p className="text-[#527d85] text-[11px] truncate capitalize font-medium whitespace-nowrap">
+                    <p className="text-slate-500 text-xs truncate capitalize whitespace-nowrap">
                       {session.user.role || 'user'}
                     </p>
                     {session.user.role === 'admin' && (
-                      <Shield className="w-3 h-3 text-[#0891b2] flex-shrink-0" />
+                      <Shield className="w-3 h-3 text-[#0891b2] shrink-0" strokeWidth={1.5} />
                     )}
                   </div>
                 </div>
@@ -571,15 +566,15 @@ export function AdminLayout({ children }: AdminLayoutProps) {
               <button
                 type="button"
                 onClick={() => signOut({ callbackUrl: '/admin/login' })}
-                className={`flex items-center justify-center rounded-xl text-red-600 hover:bg-red-500/10 font-bold transition-all ${
-                  isCollapsed ? 'w-9 h-9 mx-auto' : 'w-full gap-2 px-3 py-2 text-xs'
+                className={`flex items-center justify-center rounded-lg text-red-700 hover:bg-red-50 font-medium transition-colors cursor-pointer ${
+                  isCollapsed ? 'w-9 h-9 mx-auto' : 'w-full gap-2 px-3 h-8 text-xs'
                 }`}
                 title={isCollapsed ? 'Logout' : undefined}
                 aria-label="Logout"
               >
-                <LogOut className="w-4 h-4 flex-shrink-0" />
+                <LogOut className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                 <span
-                  className={`transition-all duration-200 overflow-hidden whitespace-nowrap ${
+                  className={`overflow-hidden whitespace-nowrap ${
                     isCollapsed ? 'opacity-0 max-w-0' : 'opacity-100'
                   }`}
                 >
@@ -588,7 +583,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
               </button>
             </div>
           ) : (
-            <div className="text-center text-[#527d85] text-xs font-medium py-1">
+            <div className="text-center text-slate-500 text-xs py-1">
               {isCollapsed ? '—' : 'Not logged in'}
             </div>
           )}
@@ -599,20 +594,14 @@ export function AdminLayout({ children }: AdminLayoutProps) {
       <AnimatePresence>
         {isCollapsed && popoutItem && (
           <motion.div
-            initial={{ opacity: 0, x: -8, scale: 0.96 }}
-            animate={{ opacity: 1, x: 0, scale: 1 }}
-            exit={{ opacity: 0, x: -8, scale: 0.96 }}
-            transition={{ duration: 0.15, ease: 'easeOut' }}
+            initial={{ opacity: 0, x: -6 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -6 }}
+            transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
             style={{
               position: 'fixed',
-              left: '78px',
-              top: Math.max(
-                12,
-                Math.min(
-                  popoutItem.top - 6,
-                  (typeof window !== 'undefined' ? window.innerHeight : 800) - 280
-                )
-              ),
+              left: '80px',
+              top: popoutItem.top,
               zIndex: 9999,
             }}
             onMouseEnter={handlePopoutMouseEnter}
@@ -620,18 +609,15 @@ export function AdminLayout({ children }: AdminLayoutProps) {
             className="pointer-events-auto"
           >
             {popoutItem.item.subItems && popoutItem.item.subItems.length > 0 ? (
-              // Floating Submenu Card
-              <div className="w-60 rounded-2xl bg-white/95 backdrop-blur-xl border border-[#B9E7E6] shadow-2xl p-2.5 text-[#0c282d]">
-                {/* Header */}
-                <div className="flex items-center gap-2 px-3 py-2 border-b border-[#B9E7E6]/60 mb-1.5">
-                  <popoutItem.item.icon className="w-4 h-4 text-[#0891b2]" />
-                  <span className="font-bold text-xs uppercase tracking-wider text-[#0c282d] font-mono">
+              <div className="w-60 rounded-xl bg-white border border-slate-200 shadow-lg p-2 text-slate-900">
+                <div className="flex items-center gap-2 px-3 py-2 border-b border-slate-200 mb-1">
+                  <popoutItem.item.icon className="w-4 h-4 text-[#0891b2]" strokeWidth={1.5} />
+                  <span className="font-medium text-xs text-slate-900">
                     {popoutItem.item.label}
                   </span>
                 </div>
 
-                {/* Submenu List */}
-                <div className="space-y-1">
+                <div className="space-y-0.5">
                   {popoutItem.item.subItems.map((sub) => {
                     const subActive = pathname === sub.href;
                     const SubIcon = sub.icon;
@@ -640,16 +626,17 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                         key={sub.href}
                         href={sub.href}
                         onClick={() => setPopoutItem(null)}
-                        className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
+                        className={`flex items-center gap-2.5 px-3 h-8 rounded-lg text-xs font-medium transition-colors ${
                           subActive
-                            ? 'bg-[#0c282d] text-white font-bold shadow-md shadow-[#0c282d]/10'
-                            : 'text-[#1e4a52] hover:bg-[#E2F4F3] hover:text-[#0c282d]'
+                            ? 'bg-slate-900 text-white'
+                            : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                         }`}
                       >
                         <SubIcon
-                          className={`w-3.5 h-3.5 flex-shrink-0 ${
-                            subActive ? 'text-white' : 'text-[#527d85]'
+                          className={`w-3.5 h-3.5 shrink-0 ${
+                            subActive ? 'text-white' : 'text-slate-500'
                           }`}
+                          strokeWidth={1.5}
                         />
                         <span className="truncate">{sub.label}</span>
                       </Link>
@@ -658,8 +645,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                 </div>
               </div>
             ) : (
-              // Single Item Floating Tooltip
-              <div className="rounded-xl bg-[#0c282d] text-white text-xs font-bold px-3 py-2 shadow-xl whitespace-nowrap border border-[#1e4a52]">
+              <div className="rounded-lg bg-slate-900 text-white text-xs font-medium px-3 py-1.5 shadow-md whitespace-nowrap">
                 {popoutItem.item.label}
               </div>
             )}
@@ -677,62 +663,60 @@ export function AdminLayout({ children }: AdminLayoutProps) {
             onClick={() => setIsSidebarOpen(false)}
             type="button"
             aria-label="Close sidebar"
-            className="fixed inset-0 bg-black/30 backdrop-blur-sm z-20 lg:hidden"
+            className="fixed inset-0 bg-slate-900/30 backdrop-blur-xs z-20 lg:hidden"
           />
         )}
       </AnimatePresence>
 
-      {/* Main Content Wrapper - Exactly Synchronized with Sidebar Width Transition */}
+      {/* Main Content Wrapper */}
       <div
-        className="flex-1 flex flex-col min-w-0 h-full overflow-hidden transition-[margin-left] duration-250 ease-in-out bg-[#E2F4F3]"
+        className="flex-1 flex flex-col min-w-0 h-full overflow-hidden transition-[margin-left] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] bg-[#F5F7FA]"
         style={{
           marginLeft: isDesktop ? `${sidebarWidth}px` : '0',
         }}
       >
-        {/* Header with single Toggle Button next to Breadcrumbs */}
-        <header className="flex-shrink-0 bg-white/95 backdrop-blur-xl border-b border-[#B9E7E6] shadow-sm">
-          <div className="flex items-center justify-between px-6 py-3.5">
+        {/* Header */}
+        <header className="shrink-0 bg-white border-b border-slate-200">
+          <div className="flex items-center justify-between px-6 h-16">
             <div className="flex items-center gap-3">
               <button
+                type="button"
                 onClick={toggleSidebar}
-                className="p-2 rounded-xl text-[#0c282d] hover:bg-[#E2F4F3] border border-transparent hover:border-[#B9E7E6] transition-all"
+                className="p-2 rounded-lg text-slate-700 hover:bg-slate-100 border border-transparent hover:border-slate-200 transition-colors cursor-pointer"
                 aria-label={isSidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
                 title={isSidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
               >
                 {isSidebarOpen ? (
-                  <PanelLeftClose className="w-5 h-5 text-[#0891b2]" />
+                  <PanelLeftClose className="w-4 h-4 text-[#0891b2]" strokeWidth={1.5} />
                 ) : (
-                  <PanelLeft className="w-5 h-5 text-[#0c282d]" />
+                  <PanelLeft className="w-4 h-4 text-slate-700" strokeWidth={1.5} />
                 )}
               </button>
 
-              {/* Breadcrumbs */}
-              <div className="hidden sm:flex items-center gap-2 text-xs font-semibold text-[#527d85]">
-                <span className="hover:text-[#0c282d] transition-colors">Admin</span>
-                <ChevronRight className="w-3.5 h-3.5 text-[#B9E7E6]" />
-                <span className="text-[#0c282d] font-bold capitalize">
+              <div className="hidden sm:flex items-center gap-2 text-xs text-slate-500">
+                <span>Admin</span>
+                <ChevronRight className="w-3.5 h-3.5 text-slate-300" strokeWidth={1.5} />
+                <span className="text-slate-900 font-medium capitalize">
                   {pathname === '/admin'
-                    ? 'Dashboard Overview'
-                    : pathname?.replace('/admin/', '').replace(/\//g, ' > ')}
+                    ? 'Dashboard overview'
+                    : pathname?.replace('/admin/', '').replace(/\//g, ' / ')}
                 </span>
               </div>
             </div>
 
             <div className="flex items-center gap-3">
-              {/* Live Link */}
               <Link
                 href="/"
                 target="_blank"
-                className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-[#E2F4F3] border border-[#B9E7E6] text-xs font-bold text-[#0c282d] transition-all shadow-sm"
+                className="hidden sm:flex items-center gap-1.5 px-3 h-8 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-xs font-medium text-slate-700 transition-colors"
               >
                 <span>blimbing.me</span>
-                <ExternalLink className="w-3.5 h-3.5 text-[#0891b2]" />
+                <ExternalLink className="w-3.5 h-3.5 text-[#0891b2]" strokeWidth={1.5} />
               </Link>
 
-              {/* Live API Status */}
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#E2F4F3] border border-[#B9E7E6] shadow-sm">
-                <div className="w-2 h-2 rounded-full bg-[#6FD4E1] animate-pulse" />
-                <span className="text-xs text-[#0891b2] font-bold font-mono uppercase tracking-wider">
+              <div className="flex items-center gap-2 px-3 h-8 rounded-lg bg-slate-50 border border-slate-200">
+                <span className="w-2 h-2 rounded-full bg-emerald-600" />
+                <span className="text-xs text-slate-700 font-mono">
                   Live API
                 </span>
               </div>
@@ -741,17 +725,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
         </header>
 
         {/* Page Content */}
-        <main
-          className={`flex-1 p-6 overscroll-behavior-contain ${
-            hoveredArea === 'main'
-              ? 'overflow-y-auto'
-              : hoveredArea === 'sidebar'
-              ? 'overflow-y-hidden'
-              : 'overflow-y-auto'
-          } ${hoveredArea === 'sidebar' ? 'pointer-events-none' : ''}`}
-          onMouseEnter={() => setHoveredArea('main')}
-          onMouseLeave={() => setHoveredArea(null)}
-        >
+        <main className="flex-1 p-6 overflow-y-auto overscroll-behavior-contain">
           {children}
         </main>
       </div>

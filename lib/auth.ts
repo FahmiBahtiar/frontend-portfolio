@@ -1,10 +1,10 @@
 import NextAuth from "next-auth";
 import Google from "next-auth/providers/google";
 import { mintInternalToken } from "@/lib/backend-auth";
-import { API_BASE_URL } from "@/lib/config";
+import { INTERNAL_API_URL } from "@/lib/config";
 
-// Get backend URL (without /api prefix for direct backend calls)
-const BACKEND_URL = API_BASE_URL;
+// Get backend URL (server-to-server internal URL)
+const BACKEND_URL = INTERNAL_API_URL;
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
   providers: [

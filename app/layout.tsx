@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import { headers } from 'next/headers';
-import { Plus_Jakarta_Sans, Dancing_Script } from 'next/font/google';
+import { Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
 import "./globals.css";
 import { generateDynamicMetadata, generateStructuredData, serializeJsonLd } from '@/lib/metadata';
 import { WebVitals } from '@/components/features/WebVitals';
-import { FlightCursor } from '@/components/features/FlightCursor';
 import { MotionProvider } from '@/components/providers/MotionProvider';
 import { GraphicsModeProvider } from '@/components/providers/GraphicsModeProvider';
 import { ChatWidgetWrapper } from '@/components/chat/ChatWidgetWrapper';
@@ -16,16 +15,15 @@ const plusJakartaSans = Plus_Jakarta_Sans({
   variable: '--font-sans',
   fallback: ['system-ui', 'sans-serif'],
   adjustFontFallback: true,
-  weight: ['400', '500', '600', '700', '800'],
+  weight: ['400', '500', '600'],
 });
 
-const dancingScript = Dancing_Script({
+const jetbrainsMono = JetBrains_Mono({
   subsets: ['latin'],
   display: 'swap',
-  variable: '--font-dancing-script',
-  fallback: ['cursive'],
+  variable: '--font-mono',
+  fallback: ['ui-monospace', 'monospace'],
   adjustFontFallback: true,
-  weight: ['400', '700'],
 });
 
 // Generate dynamic metadata dari API
@@ -53,7 +51,7 @@ export default async function RootLayout({
   const nonce = (await headers()).get('x-nonce') ?? undefined;
 
   return (
-    <html lang="en" suppressHydrationWarning className={`${plusJakartaSans.variable} ${dancingScript.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${plusJakartaSans.variable} ${jetbrainsMono.variable}`}>
       <head>
         {/* No preconnect to Google Fonts: next/font self-hosts the fonts from
             our own origin, so a gstatic/googleapis hint would go unused. */}
@@ -114,7 +112,6 @@ export default async function RootLayout({
         )}
       </head>
       <body suppressHydrationWarning className={`${plusJakartaSans.className} font-sans`} style={{ backgroundColor: '#E2F4F3' }}>
-        <FlightCursor />
         <WebVitals />
         <MotionProvider>
           <GraphicsModeProvider>{children}</GraphicsModeProvider>

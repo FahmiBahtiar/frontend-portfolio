@@ -1,58 +1,51 @@
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
+import { RefreshCw } from 'lucide-react';
+import { Logo } from '@/components/ui/logo';
 
 interface LoadingScreenProps {
   onComplete: () => void;
+  onExitStart?: () => void;
+  onRetry?: () => void;
   isApiLoaded?: boolean;
   isWarmingUp?: boolean;
   apiError?: string | null;
 }
 
-/* ------------------------------------------------------------------ */
-/*  Orbital ring of dots around the logo                               */
-/* ------------------------------------------------------------------ */
-function OrbitalDots() {
+function OrbitalDots({ reduceMotion, isError }: { reduceMotion: boolean; isError: boolean }) {
   const dots = useMemo(
     () =>
-      Array.from({ length: 12 }, (_, i) => {
-        const angle = (i / 12) * Math.PI * 2;
-        const radius = 72;
+      Array.from({ length: 10 }, (_, i) => {
+        const angle = (i / 10) * Math.PI * 2;
+        const radius = 64;
         return {
-          x: Math.cos(angle) * radius,
-          y: Math.sin(angle) * radius,
-          delay: i * 0.12,
-          size: i % 3 === 0 ? 4 : 2,
+          x: Number((Math.cos(angle) * radius).toFixed(2)),
+          y: Number((Math.sin(angle) * radius).toFixed(2)),
+          size: i % 2 === 0 ? 3.5 : 2,
+          opacity: i % 2 === 0 ? 0.75 : 0.35,
         };
       }),
-    [],
+    []
   );
 
   return (
     <motion.div
-      className="absolute inset-0 flex items-center justify-center"
-      animate={{ rotate: 360 }}
-      transition={{ duration: 20, repeat: Infinity, ease: 'linear' }}
+      className="absolute inset-0 flex items-center justify-center pointer-events-none"
+      animate={reduceMotion || isError ? undefined : { rotate: 360 }}
+      transition={reduceMotion || isError ? undefined : { duration: 16, repeat: Infinity, ease: 'linear' }}
+      aria-hidden="true"
     >
       {dots.map((dot, i) => (
-        <motion.span
+        <span
           key={i}
-          className="absolute rounded-full"
+          className={`absolute rounded-full ${isError ? 'bg-red-500' : 'bg-[#0891b2]'}`}
           style={{
-            width: dot.size,
-            height: dot.size,
-            left: `calc(50% + ${dot.x}px)`,
-            top: `calc(50% + ${dot.y}px)`,
-            background: `radial-gradient(circle, rgba(125,211,252,0.9), rgba(56,189,248,0.3))`,
-          }}
-          initial={{ opacity: 0, scale: 0 }}
-          animate={{ opacity: [0.3, 0.9, 0.3], scale: [0.8, 1.2, 0.8] }}
-          transition={{
-            delay: dot.delay,
-            duration: 2.4,
-            repeat: Infinity,
-            ease: 'easeInOut',
+            width: `${dot.size}px`,
+            height: `${dot.size}px`,
+            opacity: isError ? dot.opacity * 0.6 : dot.opacity,
+            transform: `translate(${dot.x}px, ${dot.y}px)`,
           }}
         />
       ))}
@@ -60,369 +53,192 @@ function OrbitalDots() {
   );
 }
 
-/* ------------------------------------------------------------------ */
-/*  Floating ambient particles                                         */
-/* ------------------------------------------------------------------ */
-function AmbientParticles({ count = 30 }: { count?: number }) {
-  const particles = useMemo(
-    () =>
-      Array.from({ length: count }, (_, i) => ({
-        id: i,
-        x: (i * 31.7 + 13) % 100,
-        y: (i * 47.3 + 29) % 100,
-        size: ((i * 7) % 3) + 1.5,
-        duration: 8 + ((i * 3) % 6),
-        delay: (i * 0.3) % 4,
-        opacity: 0.15 + ((i * 5) % 25) / 100,
-        driftX: i % 2 === 0 ? 15 : -15,
-      })),
-    [count],
-  );
-
-  return (
-    <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
-      {particles.map((p) => (
-        <motion.div
-          key={p.id}
-          className="absolute rounded-full"
-          style={{
-            width: p.size,
-            height: p.size,
-            left: `${p.x}%`,
-            top: `${p.y}%`,
-            background: `rgba(125, 211, 252, ${p.opacity})`,
-          }}
-          animate={{
-            y: [0, -30, 0],
-            x: [0, p.driftX, 0],
-            opacity: [p.opacity, p.opacity * 2.5, p.opacity],
-          }}
-          transition={{
-            duration: p.duration,
-            delay: p.delay,
-            repeat: Infinity,
-            ease: 'easeInOut',
-          }}
-        />
-      ))}
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/*  Circular progress arc                                              */
-/* ------------------------------------------------------------------ */
-function ProgressArc({ progress }: { progress: number }) {
-  const radius = 62;
-  const stroke = 2.5;
+function ProgressArc({ progress, isError }: { progress: number; isError: boolean }) {
+  const radius = 54;
+  const stroke = 2;
   const circumference = 2 * Math.PI * radius;
   const offset = circumference - (progress / 100) * circumference;
 
   return (
     <svg
-      className="absolute inset-0 m-auto"
-      width="160"
-      height="160"
-      viewBox="0 0 160 160"
-      style={{ transform: 'rotate(-90deg)' }}
+      className="absolute inset-0 m-auto -rotate-90"
+      width="140"
+      height="140"
+      viewBox="0 0 140 140"
+      aria-hidden="true"
     >
-      {/* Background track */}
       <circle
-        cx="80"
-        cy="80"
+        cx="70"
+        cy="70"
         r={radius}
         fill="none"
-        stroke="rgba(148, 163, 184, 0.08)"
+        stroke="rgba(12, 40, 45, 0.1)"
         strokeWidth={stroke}
       />
-      {/* Progress arc */}
-      <motion.circle
-        cx="80"
-        cy="80"
+      <circle
+        cx="70"
+        cy="70"
         r={radius}
         fill="none"
-        stroke="url(#arcGrad)"
+        stroke={isError ? '#dc2626' : '#0891b2'}
         strokeWidth={stroke}
         strokeLinecap="round"
         strokeDasharray={circumference}
-        initial={{ strokeDashoffset: circumference }}
-        animate={{ strokeDashoffset: offset }}
-        transition={{ duration: 0.3, ease: 'easeOut' }}
-      />
-      <defs>
-        <linearGradient id="arcGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#7dd3fc" />
-          <stop offset="50%" stopColor="#38bdf8" />
-          <stop offset="100%" stopColor="#0ea5e9" />
-        </linearGradient>
-      </defs>
-    </svg>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/*  Logo "B" SVG                                                       */
-/* ------------------------------------------------------------------ */
-function LogoMark() {
-  return (
-    <svg
-      width="56"
-      height="56"
-      viewBox="0 0 100 100"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-    >
-      <defs>
-        <linearGradient id="loadingLogoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#7dd3fc" />
-          <stop offset="50%" stopColor="#38bdf8" />
-          <stop offset="100%" stopColor="#0ea5e9" />
-        </linearGradient>
-      </defs>
-      <path
-        d="M32 25 h20 c8 0 14 4 14 11 c0 5 -3 8 -7 9 c5 1 9 5 9 11 c0 8 -7 12 -15 12 h-21 z M40 33 v12 h10 c4 0 7 -2 7 -6 c0 -4 -3 -6 -7 -6 z M40 52 v13 h11 c5 0 8 -2 8 -6.5 c0 -4.5 -3 -6.5 -8 -6.5 z"
-        fill="url(#loadingLogoGrad)"
+        strokeDashoffset={offset}
+        style={{ transition: 'stroke-dashoffset 120ms cubic-bezier(0.22, 1, 0.36, 1), stroke 200ms ease' }}
       />
     </svg>
   );
 }
 
-/* ------------------------------------------------------------------ */
-/*  Main loading screen                                                */
-/* ------------------------------------------------------------------ */
 export function LoadingScreen({
   onComplete,
+  onExitStart,
+  onRetry,
   isApiLoaded = false,
   isWarmingUp = false,
   apiError = null,
 }: LoadingScreenProps) {
-  const [loadingText, setLoadingText] = useState('Initializing');
-  const [progress, setProgress] = useState(0);
-  const [isSmallScreen, setIsSmallScreen] = useState(false);
+  const reduceMotion = Boolean(useReducedMotion());
+  const [progress, setProgress] = useState(isApiLoaded ? 25 : 10);
+  const [isExiting, setIsExiting] = useState(false);
+  const hasError = Boolean(apiError);
+
+  const loadingText = hasError
+    ? 'Connection failed'
+    : isWarmingUp
+      ? 'Warming up server'
+      : progress >= 95
+        ? 'Ready'
+        : progress >= 55
+          ? 'Preparing workspace'
+          : 'Initializing';
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      setIsSmallScreen(window.innerWidth < 768);
-    }
-  }, []);
-
-  // Loading text sequence
-  useEffect(() => {
-    if (apiError) {
-      setLoadingText('Connection failed');
-      return;
-    }
-
-    if (isWarmingUp) {
-      setLoadingText('Warming up server');
-      return;
-    }
-
-    const messages = [
-      { text: 'Initializing', delay: 0 },
-      { text: 'Loading assets', delay: 800 },
-      { text: 'Preparing experience', delay: 1600 },
-    ];
-
-    const timeouts = messages.map(({ text, delay }) =>
-      setTimeout(() => setLoadingText(text), delay),
-    );
-
-    return () => timeouts.forEach(clearTimeout);
-  }, [apiError, isWarmingUp]);
-
-  // Progress bar animation — sync with API loading
-  useEffect(() => {
-    if (apiError) return;
+    if (hasError) return;
 
     if (!isApiLoaded) {
-      // When warming up, keep progress oscillating gently around 70-80%
-      // to signal activity without implying completion
-      const interval = setInterval(() => {
+      const interval = window.setInterval(() => {
         setProgress((prev) => {
           if (isWarmingUp) {
-            // Slow pulse between 65-85 during warming up
-            if (prev >= 85) return 65;
-            return prev + 1;
+            return prev >= 85 ? 65 : prev + 2;
           }
-          if (prev >= 90) {
-            clearInterval(interval);
-            return 90;
+          if (prev >= 88) {
+            window.clearInterval(interval);
+            return 88;
           }
-          return prev + 2;
+          return prev + 4;
         });
-      }, 200);
-      return () => clearInterval(interval);
+      }, 90);
+      return () => window.clearInterval(interval);
     }
 
-    // API ready → animate to 100 quickly
-    let intervalId: number | null = null;
-    setLoadingText('Ready');
-
-    intervalId = window.setInterval(() => {
+    // Fast, smooth sweep to 100% (~450ms total) when data is ready
+    const intervalId = window.setInterval(() => {
       setProgress((prev) => {
-        const delta = Math.max(2, Math.round((100 - prev) / 4));
-        const next = Math.min(100, prev + delta);
-        if (next === 100 && intervalId) {
-          clearInterval(intervalId);
-          setTimeout(() => onComplete(), 200);
-        }
-        return next;
+        if (prev >= 100) return 100;
+        const delta = Math.max(8, Math.round((100 - prev) / 3));
+        return Math.min(100, prev + delta);
       });
-    }, 50);
+    }, 45);
 
-    return () => {
-      if (intervalId) clearInterval(intervalId);
-    };
-  }, [isApiLoaded, isWarmingUp, apiError, onComplete]);
+    return () => window.clearInterval(intervalId);
+  }, [isApiLoaded, isWarmingUp, hasError]);
 
-  // Fallback auto-complete: gracefully reveal page if backend takes > 3.0s
+  // Trigger exit fade cleanly outside state updaters (works even in background tabs)
   useEffect(() => {
-    if (apiError || isApiLoaded) return;
-    const timer = setTimeout(() => onComplete(), 3000);
-    return () => clearTimeout(timer);
-  }, [onComplete, isApiLoaded, apiError]);
+    if (hasError || !isApiLoaded || progress < 100 || isExiting) return;
+    const holdMs = reduceMotion ? 40 : 100;
+
+    const exitTimer = window.setTimeout(() => {
+      setIsExiting(true);
+      onExitStart?.();
+    }, holdMs);
+
+    return () => window.clearTimeout(exitTimer);
+  }, [hasError, isApiLoaded, progress, isExiting, reduceMotion, onExitStart]);
+
+  // Unmount after CSS opacity fade completes
+  useEffect(() => {
+    if (!isExiting) return;
+    const fadeMs = reduceMotion ? 40 : 300;
+    const completeTimer = window.setTimeout(onComplete, fadeMs);
+    return () => window.clearTimeout(completeTimer);
+  }, [isExiting, reduceMotion, onComplete]);
+
+  const handleRetryClick = () => {
+    setProgress(15);
+    onRetry?.();
+  };
 
   return (
-    <motion.div
-      className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden pointer-events-none"
-      initial={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.5, ease: 'easeInOut' }}
-      style={{
-        background: '#E2F4F3',
-      }}
+    <div
+      className={`fixed inset-0 z-[100] flex items-center justify-center bg-[#E2F4F3] transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        isExiting ? 'opacity-0 pointer-events-none' : 'opacity-100'
+      }`}
+      role={hasError ? 'alert' : 'status'}
+      aria-label={hasError ? 'Server connection error' : 'Loading portfolio'}
     >
-      {/* ---- Gradient mesh overlay ---- */}
-      <div
-        className="absolute inset-0 opacity-40 pointer-events-none"
-        style={{
-          background: `
-            radial-gradient(circle 600px at 30% 20%, rgba(111, 212, 225, 0.25) 0%, transparent 70%),
-            radial-gradient(circle 500px at 70% 70%, rgba(185, 231, 230, 0.35) 0%, transparent 60%)
-          `,
-        }}
-        aria-hidden="true"
-      />
-
-      {/* ---- Subtle noise grain ---- */}
-      <div
-        className="absolute inset-0 opacity-[0.03] mix-blend-overlay pointer-events-none"
-        style={{
-          backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")`,
-          backgroundRepeat: 'repeat',
-          backgroundSize: '128px 128px',
-        }}
-        aria-hidden="true"
-      />
-
-      {/* ---- Ambient particles ---- */}
-      <AmbientParticles count={isSmallScreen ? 6 : 30} />
-
-      {/* ---- Central composition ---- */}
-      <div className="relative flex flex-col items-center gap-10 z-10 select-none">
-        {/* Logo + orbital ring + progress arc */}
-        <div className="relative w-[160px] h-[160px] flex items-center justify-center">
-          {/* Glow behind logo */}
-          <motion.div
-            className="absolute rounded-full"
-            style={{
-              width: 100,
-              height: 100,
-              background:
-                'radial-gradient(circle, rgba(56,189,248,0.25) 0%, transparent 70%)',
-            }}
-            animate={{ scale: [1, 1.15, 1], opacity: [0.6, 1, 0.6] }}
-            transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-          />
-
-          {/* Orbital dots */}
-          <OrbitalDots />
-
-          {/* Progress arc */}
-          <ProgressArc progress={progress} />
-
-          {/* Logo */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.7 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <LogoMark />
-          </motion.div>
+      <div className="flex flex-col items-center gap-7 select-none px-6">
+        {/* Orbital ring + progress arc + Logo */}
+        <div className="relative w-[140px] h-[140px] flex items-center justify-center">
+          <OrbitalDots reduceMotion={reduceMotion} isError={hasError} />
+          <ProgressArc progress={hasError ? 100 : progress} isError={hasError} />
+          <Logo size={48} />
         </div>
 
-        {/* Name */}
-        <motion.div
-          className="flex flex-col items-center gap-1"
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3, duration: 0.6 }}
-        >
-          <h1
-            className="text-lg md:text-xl tracking-[0.35em] uppercase font-bold text-[#0c282d]"
-          >
+        {/* Identity */}
+        <div className="flex flex-col items-center gap-1 text-center">
+          <p className="text-base font-medium text-[#0c282d] tracking-tight">
             Fahmi Bahtiar
-          </h1>
-          <span
-            className="text-[11px] tracking-[0.5em] uppercase font-bold text-[#527d85]"
-          >
+          </p>
+          <p className="text-xs font-mono text-[#476f77]">
             Portfolio
-          </span>
-        </motion.div>
+          </p>
+        </div>
 
-        {/* Status line */}
-        <motion.div
-          className="flex flex-col items-center gap-3"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.5, duration: 0.5 }}
-        >
-          {/* Loading text + blinking dot */}
-          <div className="flex items-center gap-2">
-            <motion.span
-              className="inline-block w-[6px] h-[6px] rounded-full"
-              style={{
-                background: apiError
-                  ? '#ef4444'
-                  : '#6FD4E1',
-              }}
-              animate={{ opacity: [0.4, 1, 0.4] }}
-              transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
-            />
-            <span
-              className="text-xs tracking-[0.2em] uppercase font-semibold text-[#2d5f68]"
-            >
-              {loadingText}
+        {/* Status & Progress / Error */}
+        <div className="flex flex-col items-center gap-3 w-64">
+          <div
+            className={`flex items-center w-full text-xs text-[#476f77] ${
+              hasError ? 'justify-center' : 'justify-between max-w-48'
+            }`}
+          >
+            <span className="flex items-center gap-2">
+              <span
+                className="w-1.5 h-1.5 rounded-full"
+                style={{ backgroundColor: hasError ? '#dc2626' : '#0891b2' }}
+              />
+              <span className={hasError ? 'text-red-700 font-medium' : undefined}>
+                {loadingText}
+              </span>
             </span>
+            {!hasError && (
+              <span className="font-mono tabular-nums text-[#0c282d]">
+                {progress.toFixed(0)}%
+              </span>
+            )}
           </div>
 
-          {/* Progress percentage */}
-          {!apiError && (
-            <span
-              className="text-[10px] font-bold tabular-nums text-[#0891b2]"
-            >
-              {progress.toFixed(0)}%
-            </span>
-          )}
-
-          {/* Error message */}
-          {apiError && (
-            <motion.div
-              initial={{ opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="mt-2 max-w-xs text-center"
-            >
-              <p
-                className="text-[11px] leading-relaxed font-light"
-                style={{ color: 'rgba(248,113,113,0.7)' }}
-              >
+          {hasError && (
+            <div className="flex flex-col items-center gap-4 text-center">
+              <p className="text-xs text-[#2d5f68] leading-relaxed">
                 {apiError}
               </p>
-            </motion.div>
+              {onRetry && (
+                <button
+                  type="button"
+                  onClick={handleRetryClick}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0c282d] text-white text-xs font-medium hover:bg-[#163e46] active:scale-[0.98] transition-[background-color,transform] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0891b2]"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  <span>Try again</span>
+                </button>
+              )}
+            </div>
           )}
-        </motion.div>
+        </div>
       </div>
-    </motion.div>
+    </div>
   );
 }

@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import useSWR from 'swr';
-import { Radio, Plus, X, Save, Loader2 } from 'lucide-react';
+import { Radio, Plus, Save, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
 import { DataTable } from '@/components/admin/DataTable';
 import { DeleteDialog } from '@/components/admin/DeleteDialog';
 import type { ContactFrequency } from '@/lib/types/admin';
@@ -97,9 +98,10 @@ export default function ContactPage() {
       await mutate();
       setIsFormOpen(false);
       setEditingContact(null);
+      toast.success(editingContact ? 'Contact updated' : 'Contact created');
     } catch (err) {
       console.error(err);
-      alert('Failed to save contact');
+      toast.error('Failed to save contact');
     } finally {
       setSubmitting(false);
     }
@@ -121,9 +123,10 @@ export default function ContactPage() {
 
       await mutate(contacts.filter(c => c.id !== deleteTarget.id), false);
       setDeleteTarget(null);
+      toast.success('Contact deleted');
     } catch (err) {
       console.error(err);
-      alert('Failed to delete contact');
+      toast.error('Failed to delete contact');
     }
   };
 
@@ -133,7 +136,7 @@ export default function ContactPage() {
       label: 'Frequency',
       sortable: true,
       render: (item: ContactFrequency) => (
-        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-orange-500/10 border border-orange-500/20 text-orange-400 font-mono text-xs font-bold">
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-800 font-mono tabular-nums text-xs font-medium">
           {item.frequency}
         </span>
       ),
@@ -143,7 +146,7 @@ export default function ContactPage() {
       label: 'Label',
       sortable: true,
       render: (item: ContactFrequency) => (
-        <span className="font-bold text-[#0c282d]">{item.label}</span>
+        <span className="font-medium text-slate-900">{item.label}</span>
       ),
     },
     {
@@ -156,11 +159,11 @@ export default function ContactPage() {
       label: 'Type',
       sortable: true,
       render: (item: ContactFrequency) => (
-        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs ${
+        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium capitalize border ${
           item.type === 'primary'
-            ? 'bg-cyan-500/10 border border-cyan-500/20 text-cyan-400'
-            : 'bg-purple-500/10 border border-purple-500/20 text-purple-400'
-        } font-medium capitalize`}>
+            ? 'bg-cyan-50 border-cyan-200 text-[#0e7490]'
+            : 'bg-slate-100 border-slate-200 text-slate-700'
+        }`}>
           {item.type}
         </span>
       ),
@@ -169,9 +172,9 @@ export default function ContactPage() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-4">
-        <Loader2 className="w-8 h-8 animate-spin text-cyan-500" />
-        <p className="text-sm text-muted-foreground animate-pulse">Loading contacts...</p>
+      <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-3">
+        <Loader2 className="w-8 h-8 animate-spin text-[#0891b2]" />
+        <p className="text-sm text-slate-500">Loading contacts</p>
       </div>
     );
   }
@@ -179,37 +182,35 @@ export default function ContactPage() {
   if (error) {
     return (
       <div className="flex items-center justify-center py-12">
-        <div className="text-red-400">Failed to load contacts.</div>
+        <div className="text-red-700 text-sm">Failed to load contacts</div>
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl bg-[#E2F4F3] border border-[#B9E7E6] flex items-center justify-center shadow-sm">
-              <Radio className="w-6 h-6 text-[#0891b2]" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight text-[#0c282d]">Contact Information</h1>
-              <p className="text-sm text-[#527d85] font-medium">Manage contact frequencies and social links</p>
-            </div>
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="w-11 h-11 rounded-xl bg-white border border-slate-200 flex items-center justify-center">
+            <Radio className="w-5 h-5 text-[#0891b2]" strokeWidth={1.5} />
           </div>
+          <div>
+            <h1 className="text-2xl font-medium tracking-tight text-slate-900">Contact information</h1>
+            <p className="text-sm text-slate-500">Manage contact frequencies and social links</p>
+          </div>
+        </div>
 
-          <Button onClick={handleCreate} className="bg-[#6FD4E1] hover:bg-[#B9E7E6] text-[#0c282d] font-bold shadow-sm">
-            <Plus className="w-4 h-4 mr-2" /> Add Contact
-          </Button>
-          </div>
-      </motion.div>
+        <Button onClick={handleCreate} className="bg-[#0891b2] hover:bg-[#0e7490] text-white font-medium">
+          <Plus className="w-4 h-4 mr-2" strokeWidth={1.5} /> Add contact
+        </Button>
+      </div>
 
       <AnimatePresence>
         {isFormOpen && (
-          <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
-            <Card className="bg-white border border-[#B9E7E6] shadow-sm text-[#0c282d]">
-              <CardHeader className="border-b border-[#B9E7E6] pb-4">
-                <CardTitle className="text-lg">{editingContact ? 'Edit Contact' : 'Add Contact'}</CardTitle>
+          <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.18 }}>
+            <Card className="bg-white border border-slate-200 shadow-none text-slate-900">
+              <CardHeader className="border-b border-slate-200 pb-4">
+                <CardTitle className="text-base font-medium">{editingContact ? 'Edit contact' : 'Add contact'}</CardTitle>
               </CardHeader>
               <CardContent className="pt-6">
                 <form onSubmit={handleSubmit} className="space-y-4">
@@ -220,8 +221,8 @@ export default function ContactPage() {
                         type="text"
                         value={formData.frequency}
                         onChange={(e) => setFormData({ ...formData, frequency: e.target.value })}
-                        className="bg-white border border-[#B9E7E6]"
-                        placeholder="e.g., 121.5"
+                        className="border-slate-200"
+                        placeholder="121.5"
                         required
                       />
                     </div>
@@ -231,11 +232,11 @@ export default function ContactPage() {
                       <select
                         value={formData.type}
                         onChange={(e) => setFormData({ ...formData, type: e.target.value as ContactFrequency['type'] })}
-                        className="w-full h-10 px-3 py-2 rounded-md bg-white border border-[#B9E7E6] text-sm text-[#0c282d] focus:outline-none focus:ring-2 focus:ring-cyan-500/50"
+                        className="w-full h-10 px-3 py-2 rounded-lg bg-white border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-[#0891b2]"
                         required
                       >
                         {types.map((type) => (
-                          <option key={type.value} value={type.value} className="bg-white text-[#0c282d]">
+                          <option key={type.value} value={type.value}>
                             {type.label}
                           </option>
                         ))}
@@ -248,8 +249,8 @@ export default function ContactPage() {
                         type="text"
                         value={formData.label}
                         onChange={(e) => setFormData({ ...formData, label: e.target.value.toUpperCase() })}
-                        className="bg-white border border-[#B9E7E6]"
-                        placeholder="e.g., EMAIL"
+                        className="border-slate-200"
+                        placeholder="EMAIL"
                         required
                       />
                     </div>
@@ -260,8 +261,8 @@ export default function ContactPage() {
                         type="text"
                         value={formData.value}
                         onChange={(e) => setFormData({ ...formData, value: e.target.value })}
-                        className="bg-white border border-[#B9E7E6]"
-                        placeholder="e.g., email@example.com"
+                        className="border-slate-200"
+                        placeholder="email@example.com"
                         required
                       />
                     </div>
@@ -271,11 +272,11 @@ export default function ContactPage() {
                       <select
                         value={formData.icon}
                         onChange={(e) => setFormData({ ...formData, icon: e.target.value })}
-                        className="w-full h-10 px-3 py-2 rounded-md bg-white border border-[#B9E7E6] text-sm text-[#0c282d] focus:outline-none focus:ring-2 focus:ring-cyan-500/50"
+                        className="w-full h-10 px-3 py-2 rounded-lg bg-white border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-[#0891b2]"
                         required
                       >
                         {icons.map((icon) => (
-                          <option key={icon.value} value={icon.value} className="bg-white text-[#0c282d]">
+                          <option key={icon.value} value={icon.value}>
                             {icon.label}
                           </option>
                         ))}
@@ -284,22 +285,22 @@ export default function ContactPage() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label>Link (Optional)</Label>
+                    <Label>Link (optional)</Label>
                     <Input
                       type="url"
                       value={formData.link || ''}
                       onChange={(e) => setFormData({ ...formData, link: e.target.value })}
-                      className="bg-white border border-[#B9E7E6]"
+                      className="border-slate-200"
                       placeholder="https://..."
                     />
                   </div>
 
                   <div className="flex justify-end gap-3 pt-4">
-                    <Button type="button" variant="ghost" onClick={() => setIsFormOpen(false)} disabled={submitting} className="text-[#527d85] hover:text-[#0c282d] hover:bg-[#E2F4F3] font-bold">
+                    <Button type="button" variant="ghost" onClick={() => setIsFormOpen(false)} disabled={submitting}>
                       Cancel
                     </Button>
-                    <Button type="submit" disabled={submitting} className="bg-[#6FD4E1] hover:bg-[#B9E7E6] text-[#0c282d] font-bold shadow-sm">
-                      {submitting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
+                    <Button type="submit" disabled={submitting} className="bg-[#0891b2] hover:bg-[#0e7490] text-white font-medium">
+                      {submitting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" strokeWidth={1.5} />}
                       {editingContact ? 'Update' : 'Create'}
                     </Button>
                   </div>
@@ -310,18 +311,14 @@ export default function ContactPage() {
         )}
       </AnimatePresence>
 
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
-        <div className="bg-white border border-[#B9E7E6] shadow-sm text-[#0c282d] rounded-2xl p-6">
-          <DataTable
-            data={contacts}
-            columns={columns}
-            onEdit={handleEdit}
-            onDelete={handleDelete}
-            searchPlaceholder="Search contacts..."
-            emptyMessage="No contacts found."
-          />
-        </div>
-      </motion.div>
+      <DataTable
+        data={contacts}
+        columns={columns}
+        onEdit={handleEdit}
+        onDelete={handleDelete}
+        searchPlaceholder="Search contacts"
+        emptyMessage="No contacts found"
+      />
 
       <DeleteDialog
         isOpen={!!deleteTarget}

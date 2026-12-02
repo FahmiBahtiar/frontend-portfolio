@@ -23,7 +23,7 @@ export default async function Image() {
       (
         <div
           style={{
-            background: 'linear-gradient(135deg, #E2F4F3 0%, #ffffff 50%, #B9E7E6 100%)',
+            backgroundColor: '#E2F4F3',
             width: '100%',
             height: '100%',
             display: 'flex',
@@ -34,34 +34,6 @@ export default async function Image() {
             position: 'relative',
           }}
         >
-          {/* Background Decorative Rings */}
-          <div
-            style={{
-              position: 'absolute',
-              top: '50%',
-              left: '50%',
-              transform: 'translate(-50%, -50%)',
-              width: '800px',
-              height: '800px',
-              borderRadius: '50%',
-              border: '2px dashed #B9E7E6',
-              opacity: 0.6,
-            }}
-          />
-          <div
-            style={{
-              position: 'absolute',
-              top: '50%',
-              left: '50%',
-              transform: 'translate(-50%, -50%)',
-              width: '600px',
-              height: '600px',
-              borderRadius: '50%',
-              border: '1.5px solid #6FD4E1',
-              opacity: 0.4,
-            }}
-          />
-          
           {/* Content Card */}
           <div
             style={{
@@ -72,22 +44,20 @@ export default async function Image() {
               textAlign: 'center',
               position: 'relative',
               zIndex: 1,
-              backgroundColor: 'rgba(255, 255, 255, 0.85)',
-              borderRadius: '32px',
-              border: '2px solid #6FD4E1',
-              padding: '40px 60px',
-              boxShadow: '0 25px 50px -12px rgba(8, 145, 178, 0.25)',
+              backgroundColor: '#FFFFFF',
+              borderRadius: '24px',
+              border: '1px solid rgba(12, 40, 45, 0.12)',
+              padding: '48px 64px',
+              boxShadow: '0 12px 32px rgba(12, 40, 45, 0.08)',
             }}
           >
             {/* Logo/Badge */}
             <div
               style={{
-                fontSize: 100,
-                fontWeight: 900,
-                background: 'linear-gradient(135deg, #0891b2, #0284c7)',
-                backgroundClip: 'text',
-                color: 'transparent',
-                marginBottom: 10,
+                fontSize: 88,
+                fontWeight: 600,
+                color: '#0891b2',
+                marginBottom: 12,
               }}
             >
               B
@@ -96,8 +66,8 @@ export default async function Image() {
             {/* Name */}
             <div
               style={{
-                fontSize: 64,
-                fontWeight: 800,
+                fontSize: 60,
+                fontWeight: 600,
                 color: '#0c282d',
                 marginBottom: 12,
                 letterSpacing: '-0.02em',
@@ -109,8 +79,8 @@ export default async function Image() {
             {/* Title */}
             <div
               style={{
-                fontSize: 34,
-                fontWeight: 700,
+                fontSize: 32,
+                fontWeight: 500,
                 color: '#0891b2',
                 marginBottom: 20,
               }}
@@ -121,10 +91,10 @@ export default async function Image() {
             {/* Passions */}
             <div
               style={{
-                fontSize: 26,
+                fontSize: 24,
                 color: '#2d5f68',
                 marginBottom: 24,
-                fontWeight: 500,
+                fontWeight: 400,
               }}
             >
               {passions}
@@ -133,14 +103,14 @@ export default async function Image() {
             {/* URL */}
             <div
               style={{
-                fontSize: 24,
-                color: '#0891b2',
+                fontSize: 22,
+                color: '#0c282d',
                 fontFamily: 'monospace',
-                fontWeight: 700,
-                padding: '6px 20px',
-                borderRadius: '16px',
+                fontWeight: 500,
+                padding: '8px 20px',
+                borderRadius: '10px',
                 backgroundColor: '#E2F4F3',
-                border: '1px solid #B9E7E6',
+                border: '1px solid rgba(12, 40, 45, 0.1)',
               }}
             >
               blimbing.me
@@ -160,14 +130,14 @@ export default async function Image() {
       (
         <div
           style={{
-            background: 'linear-gradient(135deg, #E2F4F3 0%, #ffffff 100%)',
+            backgroundColor: '#E2F4F3',
             width: '100%',
             height: '100%',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            fontSize: 64,
-            fontWeight: 800,
+            fontSize: 60,
+            fontWeight: 600,
             color: '#0c282d',
           }}
         >

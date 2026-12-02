@@ -1,9 +1,7 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { promises as fs } from 'fs';
-import path from 'path';
+import { NextResponse } from 'next/server';
 import { INTERNAL_API_URL } from '@/lib/config';
 
-export async function GET(request: NextRequest) {
+export async function GET() {
   try {
     // Get the last modified date from the most recently modified file in the project
     // For now, we'll use a static date or get it from git
@@ -13,16 +11,17 @@ export async function GET(request: NextRequest) {
     const backendUrl = INTERNAL_API_URL;
 
     try {
-      // Try to get from backend first
+      // Try to get from backend first with fast timeout and hourly revalidation
       const backendResponse = await fetch(`${backendUrl}/api/last-modified`, {
-        cache: 'no-store',
+        next: { revalidate: 3600 },
+        signal: AbortSignal.timeout(1500),
       });
 
       if (backendResponse.ok) {
         const backendData = await backendResponse.json();
         return NextResponse.json(backendData);
       }
-    } catch (backendError) {
+    } catch {
       // Backend not available, using local calculation
     }
 

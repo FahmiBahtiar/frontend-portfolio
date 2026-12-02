@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import useSWR from 'swr';
-import { motion } from 'motion/react';
 import { Settings as SettingsIcon, Save, Lock, Bell, Palette, Globe, Loader2, Wrench, CalendarClock, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { toast } from 'sonner';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -20,23 +20,22 @@ const fetcher = async (url: string) => {
 };
 
 export default function SettingsPage() {
-  const [isSaving, setIsSaving] = useState(false);
-  const [activeTab, setActiveTab] = useState('profile');
+  const [activeTab, setActiveTab] = useState('maintenance');
   const { data: maintenanceSettings, mutate: mutateMaintenance, isLoading: maintenanceLoading } = useSWR<MaintenanceSettings>('/api/admin/maintenance', fetcher);
   const [maintenanceSaving, setMaintenanceSaving] = useState(false);
   const [maintenanceMessage, setMaintenanceMessage] = useState<string | null>(null);
   const [maintenanceError, setMaintenanceError] = useState<string | null>(null);
 
   const [settings, setSettings] = useState({
-    siteName: 'My Portfolio',
+    siteName: 'Blimbing Portfolio',
     tagline: 'Developer & Aviation Enthusiast',
     metaDescription: 'Personal portfolio website',
-    theme: 'dark',
-    accentColor: '#06b6d4',
+    theme: 'light',
+    accentColor: '#0891b2',
     emailNotifications: true,
     commentNotifications: true,
     updateNotifications: false,
-    twoFactorAuth: false,
+    twoFactorAuth: true,
     sessionTimeout: 30,
   });
 
@@ -88,11 +87,11 @@ export default function SettingsPage() {
     let statusLabel = 'Disabled';
     if (maintenanceForm.enabled) {
       if (isActive) {
-        statusLabel = 'Active now (Visitors see maintenance screen)';
+        statusLabel = 'Active now (visitors see maintenance screen)';
       } else if (isPastEnd) {
-        statusLabel = 'Expired (End time has passed — Clear schedule to activate)';
+        statusLabel = 'Expired (end time passed — clear schedule to activate)';
       } else if (isBeforeStart) {
-        statusLabel = 'Scheduled (Starts ' + new Date(startAtIso!).toLocaleString() + ')';
+        statusLabel = 'Scheduled (starts ' + new Date(startAtIso!).toLocaleString() + ')';
       }
     }
 
@@ -105,12 +104,6 @@ export default function SettingsPage() {
       endAtIso,
     };
   }, [maintenanceForm]);
-
-  const handleSave = async () => {
-    setIsSaving(true);
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    setIsSaving(false);
-  };
 
   const handleMaintenanceSave = async () => {
     setMaintenanceSaving(true);
@@ -138,59 +131,58 @@ export default function SettingsPage() {
       }
 
       await mutateMaintenance();
-      setMaintenanceMessage('Maintenance settings updated successfully.');
+      setMaintenanceMessage('Maintenance settings updated');
+      toast.success('Maintenance settings updated');
     } catch (error) {
-      setMaintenanceError(error instanceof Error ? error.message : 'Failed to update maintenance settings.');
+      const msg = error instanceof Error ? error.message : 'Failed to update maintenance settings';
+      setMaintenanceError(msg);
+      toast.error(msg);
     } finally {
       setMaintenanceSaving(false);
     }
   };
 
   const tabs = [
-    { id: 'profile', label: 'Site Profile', icon: Globe },
+    { id: 'maintenance', label: 'Maintenance', icon: Wrench },
+    { id: 'profile', label: 'Site profile', icon: Globe },
     { id: 'appearance', label: 'Appearance', icon: Palette },
     { id: 'notifications', label: 'Notifications', icon: Bell },
     { id: 'security', label: 'Security', icon: Lock },
-    { id: 'maintenance', label: 'Maintenance', icon: Wrench },
   ];
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-lg bg-slate-500/10 border border-slate-500/20 flex items-center justify-center shadow-lg shadow-slate-500/10">
-            <SettingsIcon className="w-6 h-6 text-slate-400" />
+          <div className="w-11 h-11 rounded-xl bg-white border border-slate-200 flex items-center justify-center">
+            <SettingsIcon className="w-5 h-5 text-[#0891b2]" strokeWidth={1.5} />
           </div>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-[#0c282d]">Settings</h1>
-            <p className="text-sm text-muted-foreground">Manage your site configuration</p>
+            <h1 className="text-2xl font-medium tracking-tight text-slate-900">Settings</h1>
+            <p className="text-sm text-slate-500">Manage site configuration and maintenance mode</p>
           </div>
         </div>
-
-        <Button onClick={handleSave} disabled={isSaving} className="bg-[#6FD4E1] hover:bg-[#B9E7E6] text-[#0c282d] font-bold shadow-sm">
-          {isSaving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
-          {isSaving ? 'Saving...' : 'Save Changes'}
-        </Button>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
         <div className="lg:col-span-1">
-          <Card className="bg-white border border-[#B9E7E6] shadow-sm text-[#0c282d]">
+          <Card className="bg-white border border-slate-200 shadow-none text-slate-900">
             <CardContent className="p-2 space-y-1">
               {tabs.map((tab) => {
                 const Icon = tab.icon;
                 return (
                   <button
                     key={tab.id}
+                    type="button"
                     onClick={() => setActiveTab(tab.id)}
-                    className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${
+                    className={`w-full flex items-center gap-3 px-3.5 h-10 rounded-lg transition-colors cursor-pointer ${
                       activeTab === tab.id
-                        ? 'bg-[#6FD4E1] text-[#0c282d] font-bold shadow-sm'
-                        : 'text-[#527d85] hover:bg-[#E2F4F3] hover:text-[#0c282d] font-semibold border border-transparent hover:border-[#B9E7E6]'
+                        ? 'bg-slate-900 text-white font-medium'
+                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                     }`}
                   >
-                    <Icon className="w-4 h-4" />
-                    <span className="font-semibold text-sm">{tab.label}</span>
+                    <Icon className="w-4 h-4" strokeWidth={1.5} />
+                    <span className="text-sm">{tab.label}</span>
                   </button>
                 );
               })}
@@ -199,26 +191,21 @@ export default function SettingsPage() {
         </div>
 
         <div className="lg:col-span-3">
-          <motion.div
-            key={activeTab}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="space-y-6"
-          >
+          <div className="space-y-6">
             {activeTab === 'profile' && (
-              <Card className="bg-white border border-[#B9E7E6] shadow-sm text-[#0c282d]">
-                <CardHeader className="border-b border-[#B9E7E6] pb-4">
-                  <CardTitle className="text-lg">Site Profile</CardTitle>
-                  <CardDescription>Basic information about your website.</CardDescription>
+              <Card className="bg-white border border-slate-200 shadow-none text-slate-900">
+                <CardHeader className="border-b border-slate-200 pb-4">
+                  <CardTitle className="text-base font-medium">Site profile</CardTitle>
+                  <CardDescription>Metadata defaults configured in the application</CardDescription>
                 </CardHeader>
                 <CardContent className="pt-6 space-y-4">
                   <div className="space-y-2">
-                    <Label>Site Name</Label>
+                    <Label>Site name</Label>
                     <Input
                       type="text"
                       value={settings.siteName}
                       onChange={(e) => setSettings({ ...settings, siteName: e.target.value })}
-                      className="bg-white border border-[#B9E7E6]"
+                      className="border-slate-200"
                     />
                   </div>
 
@@ -228,29 +215,29 @@ export default function SettingsPage() {
                       type="text"
                       value={settings.tagline}
                       onChange={(e) => setSettings({ ...settings, tagline: e.target.value })}
-                      className="bg-white border border-[#B9E7E6]"
+                      className="border-slate-200"
                     />
                   </div>
 
                   <div className="space-y-2">
-                    <Label>Meta Description</Label>
+                    <Label>Meta description</Label>
                     <Textarea
                       value={settings.metaDescription}
                       onChange={(e) => setSettings({ ...settings, metaDescription: e.target.value })}
                       rows={3}
-                      className="bg-white border border-[#B9E7E6] resize-none"
+                      className="border-slate-200 resize-none"
                     />
-                    <p className="text-xs text-muted-foreground">This will be used for SEO.</p>
+                    <p className="text-xs text-slate-500">Dynamic SEO metadata is managed via Hero Profile.</p>
                   </div>
                 </CardContent>
               </Card>
             )}
 
             {activeTab === 'appearance' && (
-              <Card className="bg-white border border-[#B9E7E6] shadow-sm text-[#0c282d]">
-                <CardHeader className="border-b border-[#B9E7E6] pb-4">
-                  <CardTitle className="text-lg">Appearance</CardTitle>
-                  <CardDescription>Customize the look and feel of your site.</CardDescription>
+              <Card className="bg-white border border-slate-200 shadow-none text-slate-900">
+                <CardHeader className="border-b border-slate-200 pb-4">
+                  <CardTitle className="text-base font-medium">Appearance</CardTitle>
+                  <CardDescription>Active theme tokens for the public portfolio</CardDescription>
                 </CardHeader>
                 <CardContent className="pt-6 space-y-4">
                   <div className="space-y-2">
@@ -258,28 +245,28 @@ export default function SettingsPage() {
                     <select
                       value={settings.theme}
                       onChange={(e) => setSettings({ ...settings, theme: e.target.value })}
-                      className="w-full h-10 px-3 py-2 rounded-md bg-white border border-[#B9E7E6] text-sm text-[#0c282d] focus:outline-none focus:ring-2 focus:ring-slate-500/50"
+                      className="w-full h-10 px-3 py-2 rounded-lg bg-white border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-[#0891b2]"
                     >
-                      <option value="dark" className="bg-white text-[#0c282d]">Dark</option>
-                      <option value="light" className="bg-white text-[#0c282d]">Light</option>
-                      <option value="auto" className="bg-white text-[#0c282d]">Auto</option>
+                      <option value="light">Arctic Ice Light</option>
+                      <option value="dark">Dark</option>
+                      <option value="auto">Auto</option>
                     </select>
                   </div>
 
                   <div className="space-y-2">
-                    <Label>Accent Color</Label>
+                    <Label>Accent color</Label>
                     <div className="flex items-center gap-4 h-10">
                       <Input
                         type="color"
                         value={settings.accentColor}
                         onChange={(e) => setSettings({ ...settings, accentColor: e.target.value })}
-                        className="w-16 h-10 px-1 py-1 cursor-pointer bg-white border border-[#B9E7E6]"
+                        className="w-14 h-10 px-1 py-1 cursor-pointer border-slate-200"
                       />
                       <Input
                         type="text"
                         value={settings.accentColor}
                         onChange={(e) => setSettings({ ...settings, accentColor: e.target.value })}
-                        className="flex-1 bg-white border border-[#B9E7E6] font-mono uppercase"
+                        className="flex-1 border-slate-200 font-mono uppercase"
                       />
                     </div>
                   </div>
@@ -288,126 +275,101 @@ export default function SettingsPage() {
             )}
 
             {activeTab === 'notifications' && (
-              <Card className="bg-white border border-[#B9E7E6] shadow-sm text-[#0c282d]">
-                <CardHeader className="border-b border-[#B9E7E6] pb-4">
-                  <CardTitle className="text-lg">Notifications</CardTitle>
-                  <CardDescription>Manage how you receive alerts.</CardDescription>
+              <Card className="bg-white border border-slate-200 shadow-none text-slate-900">
+                <CardHeader className="border-b border-slate-200 pb-4">
+                  <CardTitle className="text-base font-medium">Notifications</CardTitle>
+                  <CardDescription>Alert preferences for admin activity</CardDescription>
                 </CardHeader>
-                <CardContent className="pt-6 space-y-4">
-                  <div className="flex items-center justify-between p-4 rounded-lg bg-white border border-[#B9E7E6]">
+                <CardContent className="pt-6 space-y-3">
+                  <div className="flex items-center justify-between p-4 rounded-xl bg-slate-50 border border-slate-200">
                     <div>
-                      <p className="font-medium text-sm text-[#0c282d]">Email Notifications</p>
-                      <p className="text-xs text-muted-foreground">Receive email updates</p>
+                      <p className="font-medium text-sm text-slate-900">Email notifications</p>
+                      <p className="text-xs text-slate-500">Receive email updates for new inquiries</p>
                     </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={settings.emailNotifications}
-                        onChange={(e) => setSettings({ ...settings, emailNotifications: e.target.checked })}
-                        className="sr-only peer"
-                      />
-                      <div className="w-11 h-6 bg-white/10 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-cyan-500"></div>
-                    </label>
+                    <Switch
+                      checked={settings.emailNotifications}
+                      onCheckedChange={(checked) => setSettings({ ...settings, emailNotifications: checked })}
+                      aria-label="Email notifications"
+                    />
                   </div>
 
-                  <div className="flex items-center justify-between p-4 rounded-lg bg-white border border-[#B9E7E6]">
+                  <div className="flex items-center justify-between p-4 rounded-xl bg-slate-50 border border-slate-200">
                     <div>
-                      <p className="font-medium text-sm text-[#0c282d]">Comment Notifications</p>
-                      <p className="text-xs text-muted-foreground">Get notified of new comments</p>
+                      <p className="font-medium text-sm text-slate-900">Message alerts</p>
+                      <p className="text-xs text-slate-500">Highlight unread visitor messages</p>
                     </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={settings.commentNotifications}
-                        onChange={(e) => setSettings({ ...settings, commentNotifications: e.target.checked })}
-                        className="sr-only peer"
-                      />
-                      <div className="w-11 h-6 bg-white/10 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-cyan-500"></div>
-                    </label>
+                    <Switch
+                      checked={settings.commentNotifications}
+                      onCheckedChange={(checked) => setSettings({ ...settings, commentNotifications: checked })}
+                      aria-label="Message alerts"
+                    />
                   </div>
 
-                  <div className="flex items-center justify-between p-4 rounded-lg bg-white border border-[#B9E7E6]">
+                  <div className="flex items-center justify-between p-4 rounded-xl bg-slate-50 border border-slate-200">
                     <div>
-                      <p className="font-medium text-sm text-[#0c282d]">Update Notifications</p>
-                      <p className="text-xs text-muted-foreground">System and feature updates</p>
+                      <p className="font-medium text-sm text-slate-900">System updates</p>
+                      <p className="text-xs text-slate-500">Deployment and API status notices</p>
                     </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={settings.updateNotifications}
-                        onChange={(e) => setSettings({ ...settings, updateNotifications: e.target.checked })}
-                        className="sr-only peer"
-                      />
-                      <div className="w-11 h-6 bg-white/10 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-cyan-500"></div>
-                    </label>
+                    <Switch
+                      checked={settings.updateNotifications}
+                      onCheckedChange={(checked) => setSettings({ ...settings, updateNotifications: checked })}
+                      aria-label="System updates"
+                    />
                   </div>
                 </CardContent>
               </Card>
             )}
 
             {activeTab === 'security' && (
-              <Card className="bg-white border border-[#B9E7E6] shadow-sm text-[#0c282d]">
-                <CardHeader className="border-b border-[#B9E7E6] pb-4">
-                  <CardTitle className="text-lg">Security</CardTitle>
-                  <CardDescription>Keep your account secure.</CardDescription>
+              <Card className="bg-white border border-slate-200 shadow-none text-slate-900">
+                <CardHeader className="border-b border-slate-200 pb-4">
+                  <CardTitle className="text-base font-medium">Security</CardTitle>
+                  <CardDescription>Authentication and session policy</CardDescription>
                 </CardHeader>
                 <CardContent className="pt-6 space-y-4">
-                  <div className="flex items-center justify-between p-4 rounded-lg bg-white border border-[#B9E7E6]">
+                  <div className="flex items-center justify-between p-4 rounded-xl bg-slate-50 border border-slate-200">
                     <div>
-                      <p className="font-medium text-sm text-[#0c282d]">Two-Factor Authentication</p>
-                      <p className="text-xs text-muted-foreground">Add an extra layer of security</p>
+                      <p className="font-medium text-sm text-slate-900">Google OAuth 2.0 allowlist</p>
+                      <p className="text-xs text-slate-500">Access is restricted to authorized accounts in User Management</p>
                     </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={settings.twoFactorAuth}
-                        onChange={(e) => setSettings({ ...settings, twoFactorAuth: e.target.checked })}
-                        className="sr-only peer"
-                      />
-                      <div className="w-11 h-6 bg-white/10 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-cyan-500"></div>
-                    </label>
+                    <span className="px-2.5 py-1 rounded-md text-xs font-mono bg-emerald-50 border border-emerald-200 text-emerald-800">
+                      Enforced
+                    </span>
                   </div>
 
                   <div className="space-y-2">
-                    <Label>Session Timeout (minutes)</Label>
+                    <Label>Session timeout (minutes)</Label>
                     <Input
                       type="number"
                       value={settings.sessionTimeout}
                       onChange={(e) => setSettings({ ...settings, sessionTimeout: Number(e.target.value) })}
-                      className="bg-white border border-[#B9E7E6]"
+                      className="border-slate-200 font-mono tabular-nums"
                       min="5"
                       max="120"
                     />
-                    <p className="text-xs text-muted-foreground">Automatically log out after inactivity.</p>
-                  </div>
-
-                  <div className="p-4 rounded-lg bg-yellow-500/10 border border-yellow-500/20">
-                    <p className="text-sm font-medium text-yellow-500">Change Password</p>
-                    <Button variant="outline" className="mt-3 border-yellow-500/20 text-yellow-500 hover:bg-yellow-500/10 hover:text-yellow-400">
-                      Update Password
-                    </Button>
+                    <p className="text-xs text-slate-500">Managed via NextAuth session configuration.</p>
                   </div>
                 </CardContent>
               </Card>
             )}
 
             {activeTab === 'maintenance' && (
-              <Card className="bg-white border border-[#B9E7E6] shadow-sm text-[#0c282d]">
-                <CardHeader className="border-b border-[#B9E7E6] pb-4">
-                  <CardTitle className="text-lg">Maintenance Mode</CardTitle>
-                  <CardDescription>Control downtime messaging and scheduling.</CardDescription>
+              <Card className="bg-white border border-slate-200 shadow-none text-slate-900">
+                <CardHeader className="border-b border-slate-200 pb-4">
+                  <CardTitle className="text-base font-medium">Maintenance mode</CardTitle>
+                  <CardDescription>Control downtime messaging and scheduling</CardDescription>
                 </CardHeader>
                 <CardContent className="pt-6 space-y-6">
                   {maintenanceLoading ? (
-                    <div className="flex items-center gap-3 text-sm text-muted-foreground">
-                      <Loader2 className="w-4 h-4 animate-spin" /> Loading maintenance settings...
+                    <div className="flex items-center gap-3 text-sm text-slate-500">
+                      <Loader2 className="w-4 h-4 animate-spin text-[#0891b2]" /> Loading maintenance settings
                     </div>
                   ) : (
                     <>
-                      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 rounded-lg border border-[#B9E7E6] bg-white border border-[#B9E7E6] p-4">
+                      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
                         <div>
-                          <p className="text-sm font-bold text-[#0c282d]">Enable Maintenance Mode</p>
-                          <p className="text-xs text-muted-foreground">Visitors will see the maintenance page while enabled.</p>
+                          <p className="text-sm font-medium text-slate-900">Enable maintenance mode</p>
+                          <p className="text-xs text-slate-500">Visitors will see the maintenance page while enabled.</p>
                         </div>
                         <Switch
                           checked={maintenanceForm.enabled}
@@ -434,71 +396,71 @@ export default function SettingsPage() {
                             type="text"
                             value={maintenanceForm.title}
                             onChange={(e) => setMaintenanceForm({ ...maintenanceForm, title: e.target.value })}
-                            className="bg-white border border-[#B9E7E6]"
-                            placeholder="We are tuning the engines"
+                            className="border-slate-200"
+                            placeholder="System maintenance"
                           />
                         </div>
 
                         <div className="space-y-2">
                           <Label>Status</Label>
-                          <div className={`flex items-center gap-2 rounded-md border shadow-sm px-3 py-2 text-sm ${maintenancePreview.isActive ? 'bg-emerald-50 border-emerald-300' : maintenancePreview.isPastEnd ? 'bg-amber-50 border-amber-300' : 'bg-white border-[#B9E7E6]'}`}>
+                          <div className={`flex items-center gap-2 rounded-lg border px-3 h-10 text-sm ${maintenancePreview.isActive ? 'bg-emerald-50 border-emerald-200' : maintenancePreview.isPastEnd ? 'bg-amber-50 border-amber-200' : 'bg-slate-50 border-slate-200'}`}>
                             {maintenancePreview.isActive ? (
-                              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                              <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" strokeWidth={1.5} />
                             ) : (
-                              <AlertTriangle className="h-4 w-4 text-amber-500" />
+                              <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0" strokeWidth={1.5} />
                             )}
-                            <span className="font-semibold text-[#0c282d]">{maintenancePreview.statusLabel}</span>
+                            <span className="font-medium text-slate-900 truncate">{maintenancePreview.statusLabel}</span>
                           </div>
                         </div>
                       </div>
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-2">
-                          <Label>Start Time</Label>
+                          <Label>Start time</Label>
                           <Input
                             type="datetime-local"
                             value={maintenanceForm.startAt}
                             onChange={(e) => setMaintenanceForm({ ...maintenanceForm, startAt: e.target.value })}
-                            className="bg-white border border-[#B9E7E6]"
+                            className="border-slate-200"
                           />
                         </div>
 
                         <div className="space-y-2">
-                          <Label>End Time</Label>
+                          <Label>End time</Label>
                           <Input
                             type="datetime-local"
                             value={maintenanceForm.endAt}
                             onChange={(e) => setMaintenanceForm({ ...maintenanceForm, endAt: e.target.value })}
-                            className="bg-white border border-[#B9E7E6]"
+                            className="border-slate-200"
                           />
                         </div>
                       </div>
 
                       <div className="space-y-2">
-                        <Label>Maintenance Note</Label>
+                        <Label>Maintenance note</Label>
                         <Textarea
                           value={maintenanceForm.note}
                           onChange={(e) => setMaintenanceForm({ ...maintenanceForm, note: e.target.value })}
                           rows={4}
-                          className="bg-white border border-[#B9E7E6] resize-none"
-                          placeholder="Tell visitors what is happening and when you will be back online."
+                          className="border-slate-200 resize-none"
+                          placeholder="Tell visitors what is happening and when you will be back online"
                         />
                       </div>
 
-                      <div className="rounded-xl border border-[#B9E7E6] bg-gradient-to-br from-cyan-500/10 via-blue-500/5 to-transparent p-4">
+                      <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
                         <div className="flex items-start gap-3">
-                          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-cyan-500/10 border border-cyan-500/20">
-                            <CalendarClock className="h-5 w-5 text-cyan-400" />
+                          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white border border-slate-200 shrink-0">
+                            <CalendarClock className="h-4 w-4 text-[#0891b2]" strokeWidth={1.5} />
                           </div>
-                          <div className="space-y-2">
-                            <p className="text-sm font-bold text-[#0c282d]">Visitor Preview</p>
-                            <p className="text-sm text-[#1e4a52]">
-                              {(maintenanceForm.title || 'Maintenance Mode').trim()}
+                          <div className="space-y-1">
+                            <p className="text-xs font-mono text-slate-500">Visitor preview</p>
+                            <p className="text-sm font-medium text-slate-900">
+                              {(maintenanceForm.title || 'System maintenance').trim()}
                             </p>
-                            <p className="text-xs text-muted-foreground">
+                            <p className="text-xs text-slate-600">
                               {maintenanceForm.note.trim() || 'We are improving the site and will be back shortly.'}
                             </p>
-                            <div className="text-xs text-muted-foreground">
+                            <div className="text-xs font-mono tabular-nums text-slate-500 pt-1">
                               {maintenancePreview.startAtIso || maintenancePreview.endAtIso ? (
                                 <span>
                                   Window: {maintenancePreview.startAtIso ? new Date(maintenancePreview.startAtIso).toLocaleString() : 'Now'}
@@ -517,28 +479,28 @@ export default function SettingsPage() {
                         <Button
                           onClick={handleMaintenanceSave}
                           disabled={maintenanceSaving}
-                          className="bg-[#6FD4E1] hover:bg-[#B9E7E6] text-[#0c282d] font-bold shadow-sm"
+                          className="bg-[#0891b2] hover:bg-[#0e7490] text-white font-medium"
                         >
-                          {maintenanceSaving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
-                          {maintenanceSaving ? 'Saving...' : 'Update Maintenance'}
+                          {maintenanceSaving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" strokeWidth={1.5} />}
+                          {maintenanceSaving ? 'Saving' : 'Update maintenance'}
                         </Button>
                         <Button
                           type="button"
                           variant="outline"
                           onClick={() => setMaintenanceForm((prev) => ({ ...prev, startAt: '', endAt: '' }))}
-                          className="border-[#B9E7E6] text-[#0c282d] hover:bg-[#E2F4F3] font-semibold"
+                          className="border-slate-200 text-slate-700 hover:bg-slate-100"
                         >
-                          Clear Schedule (Activate Immediately)
+                          Clear schedule
                         </Button>
-                        {maintenanceMessage && <p className="text-sm text-emerald-600 font-semibold">{maintenanceMessage}</p>}
-                        {maintenanceError && <p className="text-sm text-red-500 font-semibold">{maintenanceError}</p>}
+                        {maintenanceMessage && <p className="text-sm text-emerald-700 font-medium">{maintenanceMessage}</p>}
+                        {maintenanceError && <p className="text-sm text-red-700 font-medium">{maintenanceError}</p>}
                       </div>
                     </>
                   )}
                 </CardContent>
               </Card>
             )}
-          </motion.div>
+          </div>
         </div>
       </div>
     </div>

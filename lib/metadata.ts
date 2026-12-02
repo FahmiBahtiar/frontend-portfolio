@@ -69,21 +69,12 @@ export const defaultMetadata: Metadata = {
     siteName: 'Fahmi Bahtiar Portfolio',
     title: 'Fahmi Bahtiar | Backend Developer & Aviation Enthusiast',
     description: 'Backend Developer specializing in Node.js, passionate about aviation and mountaineering.',
-    images: [
-      {
-        url: `${BASE_URL}/og-image.png`,
-        width: 1200,
-        height: 630,
-        alt: 'Fahmi Bahtiar Portfolio',
-      },
-    ],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Fahmi Bahtiar | Backend Developer & Aviation Enthusiast',
     description: 'Backend Developer specializing in Node.js, passionate about aviation and mountaineering.',
     creator: '@blimbing',
-    images: [`${BASE_URL}/og-image.png`],
   },
   robots: {
     index: true,

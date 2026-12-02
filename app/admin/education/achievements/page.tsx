@@ -1,9 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { motion } from 'motion/react';
 import useSWR from 'swr';
-import { Award, Plus, Save, Loader2, Upload, Link as LinkIcon, GripVertical, FileText, Plane, Mountain, Code, X } from 'lucide-react';
+import { Award, Plus, Save, Loader2, Upload, Link as LinkIcon, GripVertical, FileText, Plane, Mountain, Code, Edit, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
 import {
   DndContext,
   closestCenter,
@@ -37,6 +37,13 @@ interface SortableAchievementItemProps {
   onDelete: (achievement: Achievement) => void;
 }
 
+const CATEGORY_BADGE_CLASSES: Record<string, string> = {
+  developer: 'bg-cyan-50 border-cyan-200 text-[#0e7490]',
+  aviation: 'bg-amber-50 border-amber-200 text-amber-800',
+  mountaineering: 'bg-emerald-50 border-emerald-200 text-emerald-800',
+  other: 'bg-slate-100 border-slate-200 text-slate-700',
+};
+
 function SortableAchievementItem({ achievement, onEdit, onDelete }: SortableAchievementItemProps) {
   const {
     attributes,
@@ -52,58 +59,52 @@ function SortableAchievementItem({ achievement, onEdit, onDelete }: SortableAchi
     transition,
   };
 
-  const getCategoryColor = (category: string) => {
-    const colors: Record<string, string> = {
-      developer: 'cyan',
-      aviation: 'orange',
-      mountaineering: 'green',
-      other: 'purple',
-    };
-    return colors[category] || 'gray';
-  };
-
-  const color = getCategoryColor(achievement.category);
+  const badgeClass = CATEGORY_BADGE_CLASSES[achievement.category] || CATEGORY_BADGE_CLASSES.other;
 
   return (
     <div
       ref={setNodeRef}
       style={style}
-      className={`bg-white border border-[#B9E7E6] rounded-xl p-4 hover:bg-[#E2F4F3]/40 hover:border-[#B9E7E6] transition-all ${
-        isDragging ? 'opacity-50 shadow-lg' : ''
+      className={`bg-white border border-slate-200 rounded-xl p-4 hover:bg-slate-50 transition-colors ${
+        isDragging ? 'opacity-50 shadow-md' : ''
       }`}
     >
       <div className="flex items-center gap-4">
         <div
           {...attributes}
           {...listeners}
-          className="cursor-grab active:cursor-grabbing p-1 hover:bg-[#E2F4F3]/40 rounded"
+          className="cursor-grab active:cursor-grabbing p-1 hover:bg-slate-100 rounded"
         >
-          <GripVertical className="w-4 h-4 text-[#527d85]" />
+          <GripVertical className="w-4 h-4 text-slate-400" strokeWidth={1.5} />
         </div>
 
-        <div className="flex-1">
-          <div className="flex items-center gap-2 mb-1">
-            <h3 className="font-bold text-[#0c282d]">{achievement.title}</h3>
-            <span className={`inline-flex items-center px-2 py-0.5 rounded-full bg-${color}-500/10 border border-${color}-500/20 text-${color}-400 text-xs font-medium capitalize`}>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 mb-1 flex-wrap">
+            <h3 className="font-medium text-slate-900">{achievement.title}</h3>
+            <span className={`inline-flex items-center px-2 py-0.5 rounded-md border text-xs font-medium capitalize ${badgeClass}`}>
               {achievement.category}
             </span>
           </div>
-          <p className="text-[#527d85] text-sm">{achievement.issuer}</p>
-          <p className="text-[#527d85] text-xs">{achievement.date}</p>
+          <p className="text-slate-600 text-sm">{achievement.issuer}</p>
+          <p className="text-slate-500 text-xs font-mono tabular-nums">{achievement.date}</p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1">
           <button
+            type="button"
             onClick={() => onEdit(achievement)}
-            className="p-2 rounded-lg bg-white border border-[#B9E7E6] hover:bg-[#E2F4F3] text-[#527d85] hover:text-[#0c282d] transition-colors"
+            aria-label="Edit achievement"
+            className="p-2 rounded-lg text-slate-500 hover:text-[#0891b2] hover:bg-slate-100 transition-colors cursor-pointer"
           >
-            <Award className="w-4 h-4" />
+            <Edit className="w-4 h-4" strokeWidth={1.5} />
           </button>
           <button
+            type="button"
             onClick={() => onDelete(achievement)}
-            className="p-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 hover:text-red-300 transition-colors"
+            aria-label="Delete achievement"
+            className="p-2 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
           >
-            <X className="w-4 h-4" />
+            <Trash2 className="w-4 h-4" strokeWidth={1.5} />
           </button>
         </div>
       </div>
@@ -220,10 +221,11 @@ export default function AchievementsPage() {
 
       setIsFormOpen(false);
       setEditingAchievement(null);
+      toast.success(editingAchievement ? 'Achievement updated' : 'Achievement created');
     } catch (error) {
       console.error('Failed to save achievement:', error);
       const message = error instanceof Error ? error.message : 'Failed to save achievement';
-      alert(message);
+      toast.error(message);
     } finally {
       setSaving(false);
     }
@@ -238,8 +240,9 @@ export default function AchievementsPage() {
       try {
         await EducationService.deleteAchievement(deleteTarget.id);
         mutate(achievements.filter((achievement) => achievement.id !== deleteTarget.id), false);
-      } catch (error) {
-        alert('Failed to delete achievement');
+        toast.success('Achievement deleted');
+      } catch {
+        toast.error('Failed to delete achievement');
       } finally {
         setDeleteTarget(null);
       }
@@ -303,160 +306,156 @@ export default function AchievementsPage() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-4">
-        <Loader2 className="w-8 h-8 animate-spin text-orange-500" />
-        <p className="text-sm text-muted-foreground animate-pulse">Loading achievements...</p>
+      <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-3">
+        <Loader2 className="w-8 h-8 animate-spin text-[#0891b2]" />
+        <p className="text-sm text-slate-500">Loading achievements</p>
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-lg bg-orange-500/10 border border-orange-500/20 flex items-center justify-center">
-              <Award className="w-6 h-6 text-orange-500" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight text-[#0c282d]">Achievements</h1>
-              <p className="text-sm text-muted-foreground">Manage your certifications and awards</p>
-            </div>
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="w-11 h-11 rounded-xl bg-white border border-slate-200 flex items-center justify-center">
+            <Award className="w-5 h-5 text-[#0891b2]" strokeWidth={1.5} />
           </div>
-
-          <Button onClick={handleCreate} className="bg-orange-600 hover:bg-orange-700 text-white">
-            <Plus className="w-4 h-4 mr-2" /> Add Achievement
-          </Button>
+          <div>
+            <h1 className="text-2xl font-medium tracking-tight text-slate-900">Achievements</h1>
+            <p className="text-sm text-slate-500">Manage your certifications and awards</p>
+          </div>
         </div>
-      </motion.div>
 
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Button onClick={handleCreate} className="bg-[#0891b2] hover:bg-[#0e7490] text-white font-medium">
+          <Plus className="w-4 h-4 mr-2" strokeWidth={1.5} /> Add achievement
+        </Button>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {[
-          { label: 'Developer', count: achievements.filter(a => a.category === 'developer').length, color: 'cyan' },
-          { label: 'Aviation', count: achievements.filter(a => a.category === 'aviation').length, color: 'orange' },
-          { label: 'Mountaineering', count: achievements.filter(a => a.category === 'mountaineering').length, color: 'green' },
+          { label: 'Developer', count: achievements.filter(a => a.category === 'developer').length },
+          { label: 'Aviation', count: achievements.filter(a => a.category === 'aviation').length },
+          { label: 'Mountaineering', count: achievements.filter(a => a.category === 'mountaineering').length },
         ].map((stat) => (
-          <div key={stat.label} className="bg-white border border-[#B9E7E6] shadow-sm text-[#0c282d] rounded-xl p-4">
+          <div key={stat.label} className="bg-white border border-slate-200 text-slate-900 rounded-xl p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-muted-foreground text-sm">{stat.label}</p>
-                <p className="text-2xl font-bold text-[#0c282d] mt-1">{stat.count}</p>
+                <p className="text-slate-500 text-xs">{stat.label}</p>
+                <p className="text-2xl font-medium tabular-nums text-slate-900 mt-1">{stat.count}</p>
               </div>
-              <div className={`w-12 h-12 rounded-lg bg-${stat.color}-500/10 border border-${stat.color}-500/20 flex items-center justify-center`}>
-                <Award className={`w-6 h-6 text-${stat.color}-500`} />
+              <div className="w-10 h-10 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center">
+                <Award className="w-5 h-5 text-[#0891b2]" strokeWidth={1.5} />
               </div>
             </div>
           </div>
         ))}
-      </motion.div>
+      </div>
 
       {isFormOpen && (
-        <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }}>
-          <Card className="bg-white border border-[#B9E7E6] shadow-sm text-[#0c282d]">
-            <CardHeader className="border-b border-[#B9E7E6] pb-4">
-              <CardTitle className="text-lg">{editingAchievement ? 'Edit Achievement' : 'Add New Achievement'}</CardTitle>
-            </CardHeader>
-            <CardContent className="pt-6">
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>Category</Label>
-                    <select
-                      value={formData.category}
-                      onChange={(e) => setFormData({ ...formData, category: e.target.value as Achievement['category'] })}
-                      className="w-full h-10 px-3 py-2 rounded-md bg-white border border-[#B9E7E6] text-sm text-[#0c282d] focus:outline-none focus:ring-2 focus:ring-orange-500/50"
-                      required
-                    >
-                      {categories.filter(c => c.value !== 'all').map((cat) => (
-                        <option key={cat.value} value={cat.value} className="bg-white text-[#0c282d]">{cat.label}</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label>Icon</Label>
-                    <select
-                      value={formData.icon}
-                      onChange={(e) => setFormData({ ...formData, icon: e.target.value })}
-                      className="w-full h-10 px-3 py-2 rounded-md bg-white border border-[#B9E7E6] text-sm text-[#0c282d] focus:outline-none focus:ring-2 focus:ring-orange-500/50"
-                      required
-                    >
-                      {icons.map((icon) => (
-                        <option key={icon.value} value={icon.value} className="bg-white text-[#0c282d]">{icon.label}</option>
-                      ))}
-                    </select>
-                  </div>
+        <Card className="bg-white border border-slate-200 shadow-none text-slate-900">
+          <CardHeader className="border-b border-slate-200 pb-4">
+            <CardTitle className="text-base font-medium">{editingAchievement ? 'Edit achievement' : 'Add new achievement'}</CardTitle>
+          </CardHeader>
+          <CardContent className="pt-6">
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Category</Label>
+                  <select
+                    value={formData.category}
+                    onChange={(e) => setFormData({ ...formData, category: e.target.value as Achievement['category'] })}
+                    className="w-full h-10 px-3 py-2 rounded-lg bg-white border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-[#0891b2]"
+                    required
+                  >
+                    {categories.filter(c => c.value !== 'all').map((cat) => (
+                      <option key={cat.value} value={cat.value}>{cat.label}</option>
+                    ))}
+                  </select>
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Title</Label>
-                  <Input value={formData.title} onChange={(e) => setFormData({ ...formData, title: e.target.value })} required className="bg-white border border-[#B9E7E6]" placeholder="e.g., Full Stack Development Certification" />
+                  <Label>Icon</Label>
+                  <select
+                    value={formData.icon}
+                    onChange={(e) => setFormData({ ...formData, icon: e.target.value })}
+                    className="w-full h-10 px-3 py-2 rounded-lg bg-white border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-[#0891b2]"
+                    required
+                  >
+                    {icons.map((icon) => (
+                      <option key={icon.value} value={icon.value}>{icon.label}</option>
+                    ))}
+                  </select>
                 </div>
+              </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>Issuer</Label>
-                    <Input value={formData.issuer} onChange={(e) => setFormData({ ...formData, issuer: e.target.value })} required className="bg-white border border-[#B9E7E6]" placeholder="e.g., Tech Academy" />
-                  </div>
+              <div className="space-y-2">
+                <Label>Title</Label>
+                <Input value={formData.title} onChange={(e) => setFormData({ ...formData, title: e.target.value })} required className="border-slate-200" placeholder="Full stack development certification" />
+              </div>
 
-                  <div className="space-y-2">
-                    <Label>Date</Label>
-                    <Input value={formData.date} onChange={(e) => setFormData({ ...formData, date: e.target.value })} required className="bg-white border border-[#B9E7E6]" placeholder="e.g., 2023" />
-                  </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Issuer</Label>
+                  <Input value={formData.issuer} onChange={(e) => setFormData({ ...formData, issuer: e.target.value })} required className="border-slate-200" placeholder="Tech Academy" />
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Description (Optional)</Label>
-                  <Textarea value={formData.description || ''} onChange={(e) => setFormData({ ...formData, description: e.target.value })} rows={3} className="bg-white border border-[#B9E7E6] resize-none" placeholder="Additional details..." />
+                  <Label>Date</Label>
+                  <Input value={formData.date} onChange={(e) => setFormData({ ...formData, date: e.target.value })} required className="border-slate-200" placeholder="2023" />
                 </div>
+              </div>
 
-                <div className="space-y-2">
-                  <Label>Certificate (Image or PDF - Optional)</Label>
-                  <div className="flex gap-2 mb-2">
-                    <Button type="button" variant="outline" size="sm" onClick={() => setCertificateUploadMode('url')} className={certificateUploadMode === 'url' ? 'bg-[#6FD4E1] text-[#0c282d] border border-[#B9E7E6] font-bold shadow-sm' : 'bg-white border border-[#B9E7E6] text-[#527d85] hover:bg-[#E2F4F3] hover:text-[#0c282d] font-semibold'}>
-                      <LinkIcon className="w-4 h-4 mr-2" /> URL
-                    </Button>
-                    <Button type="button" variant="outline" size="sm" onClick={() => setCertificateUploadMode('upload')} className={certificateUploadMode === 'upload' ? 'bg-[#6FD4E1] text-[#0c282d] border border-[#B9E7E6] font-bold shadow-sm' : 'bg-white border border-[#B9E7E6] text-[#527d85] hover:bg-[#E2F4F3] hover:text-[#0c282d] font-semibold'}>
-                      <Upload className="w-4 h-4 mr-2" /> Upload
-                    </Button>
-                  </div>
+              <div className="space-y-2">
+                <Label>Description (optional)</Label>
+                <Textarea value={formData.description || ''} onChange={(e) => setFormData({ ...formData, description: e.target.value })} rows={3} className="border-slate-200 resize-none" placeholder="Additional details" />
+              </div>
 
-                  {certificateUploadMode === 'url' && (
-                    <Input type="url" value={formData.certificateUrl || ''} onChange={(e) => setFormData({ ...formData, certificateUrl: e.target.value })} className="bg-white border border-[#B9E7E6]" placeholder="https://... (.png, .jpg, .pdf)" />
-                  )}
-
-                  {certificateUploadMode === 'upload' && (
-                    <ImageUpload key={`upload-${certificateUploadMode}`} value={formData.certificateUrl || ''} onChange={(url) => setFormData({ ...formData, certificateUrl: url })} onUploadStateChange={setIsUploading} label="" description="Upload certificate (Image or PDF)" aspectRatio="16/9" allowPdf={true} />
-                  )}
-                </div>
-
-                <div className="space-y-2">
-                  <Label>Credential URL (Optional)</Label>
-                  <Input type="url" value={formData.credentialUrl || ''} onChange={(e) => setFormData({ ...formData, credentialUrl: e.target.value })} className="bg-white border border-[#B9E7E6]" placeholder="https://..." />
-                </div>
-
-                <div className="flex justify-end gap-3 pt-4">
-                  <Button type="button" variant="ghost" onClick={() => setIsFormOpen(false)} className="text-[#527d85] hover:text-[#0c282d] hover:bg-[#E2F4F3] font-bold">
-                    Cancel
+              <div className="space-y-2">
+                <Label>Certificate (image or PDF, optional)</Label>
+                <div className="flex gap-2 mb-2">
+                  <Button type="button" variant="outline" size="sm" onClick={() => setCertificateUploadMode('url')} className={certificateUploadMode === 'url' ? 'bg-slate-900 text-white border-slate-900' : 'border-slate-200 text-slate-600'}>
+                    <LinkIcon className="w-4 h-4 mr-1.5" strokeWidth={1.5} /> URL
                   </Button>
-                  <Button type="submit" disabled={saving || isUploading} className="bg-orange-600 hover:bg-orange-700 text-white">
-                    {saving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : isUploading ? <Upload className="w-4 h-4 mr-2 animate-pulse" /> : <Save className="w-4 h-4 mr-2" />}
-                    {editingAchievement ? 'Update' : 'Create'}
+                  <Button type="button" variant="outline" size="sm" onClick={() => setCertificateUploadMode('upload')} className={certificateUploadMode === 'upload' ? 'bg-slate-900 text-white border-slate-900' : 'border-slate-200 text-slate-600'}>
+                    <Upload className="w-4 h-4 mr-1.5" strokeWidth={1.5} /> Upload
                   </Button>
                 </div>
-              </form>
-            </CardContent>
-          </Card>
-        </motion.div>
+
+                {certificateUploadMode === 'url' && (
+                  <Input type="url" value={formData.certificateUrl || ''} onChange={(e) => setFormData({ ...formData, certificateUrl: e.target.value })} className="border-slate-200" placeholder="https://... (.png, .jpg, .pdf)" />
+                )}
+
+                {certificateUploadMode === 'upload' && (
+                  <ImageUpload key={`upload-${certificateUploadMode}`} value={formData.certificateUrl || ''} onChange={(url) => setFormData({ ...formData, certificateUrl: url })} onUploadStateChange={setIsUploading} label="" description="Upload certificate (image or PDF)" aspectRatio="16/9" allowPdf={true} />
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label>Credential URL (optional)</Label>
+                <Input type="url" value={formData.credentialUrl || ''} onChange={(e) => setFormData({ ...formData, credentialUrl: e.target.value })} className="border-slate-200" placeholder="https://..." />
+              </div>
+
+              <div className="flex justify-end gap-3 pt-4">
+                <Button type="button" variant="ghost" onClick={() => setIsFormOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={saving || isUploading} className="bg-[#0891b2] hover:bg-[#0e7490] text-white font-medium">
+                  {saving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : isUploading ? <Upload className="w-4 h-4 mr-2" /> : <Save className="w-4 h-4 mr-2" strokeWidth={1.5} />}
+                  {editingAchievement ? 'Update' : 'Create'}
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
       )}
 
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
-        <div className="flex flex-wrap gap-2 mb-6 p-1 bg-white border border-[#B9E7E6] rounded-xl border border-[#B9E7E6]">
+      <div>
+        <div className="flex flex-wrap gap-2 mb-6 p-1.5 bg-white border border-slate-200 rounded-xl">
           {[
-            { id: 'developer', label: 'Developer', icon: Code, color: 'cyan' },
-            { id: 'aviation', label: 'Aviation', icon: Plane, color: 'orange' },
-            { id: 'mountaineering', label: 'Mountaineering', icon: Mountain, color: 'green' },
-            { id: 'other', label: 'Other', icon: FileText, color: 'purple' },
+            { id: 'developer', label: 'Developer', icon: Code },
+            { id: 'aviation', label: 'Aviation', icon: Plane },
+            { id: 'mountaineering', label: 'Mountaineering', icon: Mountain },
+            { id: 'other', label: 'Other', icon: FileText },
           ].map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -465,14 +464,15 @@ export default function AchievementsPage() {
             return (
               <button
                 key={tab.id}
+                type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex-1 flex items-center justify-center gap-2 px-4 py-2 text-sm rounded-xl font-bold transition-all ${
-                  isActive ? 'bg-[#6FD4E1] text-[#0c282d] border border-[#B9E7E6] shadow-sm' : 'text-[#527d85] hover:text-[#0c282d] hover:bg-[#E2F4F3] bg-white border border-[#B9E7E6]'
+                className={`flex-1 flex items-center justify-center gap-2 px-4 h-9 text-sm rounded-lg font-medium transition-colors cursor-pointer ${
+                  isActive ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
                 }`}
               >
-                <Icon className="w-4 h-4" />
+                <Icon className="w-4 h-4" strokeWidth={1.5} />
                 <span className="hidden sm:inline">{tab.label}</span>
-                <span className={`text-xs px-2 py-0.5 rounded-full font-bold ${isActive ? 'bg-white/60 text-[#0c282d]' : 'bg-[#E2F4F3] text-[#527d85]'}`}>
+                <span className={`text-xs px-2 py-0.5 rounded-md font-mono tabular-nums ${isActive ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-600'}`}>
                   {count}
                 </span>
               </button>
@@ -486,30 +486,25 @@ export default function AchievementsPage() {
               .filter(a => a.category === activeTab)
               .sort((a, b) => (a.order || 0) - (b.order || 0));
 
-            const getCategoryColor = (category: string) => {
-              const colors: Record<string, string> = { developer: 'cyan', aviation: 'orange', mountaineering: 'green', other: 'purple' };
-              return colors[category] || 'gray';
-            };
-
-            const color = getCategoryColor(activeTab);
+            const badgeClass = CATEGORY_BADGE_CLASSES[activeTab] || CATEGORY_BADGE_CLASSES.other;
 
             return (
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <h3 className="text-sm font-bold text-[#0c282d] capitalize">{activeTab} Achievements</h3>
-                    <span className={`inline-flex items-center px-2 py-0.5 text-xs rounded-full bg-${color}-500/10 border border-${color}-500/20 text-${color}-400 font-medium`}>
+                    <h3 className="text-sm font-medium text-slate-900 capitalize">{activeTab} achievements</h3>
+                    <span className={`inline-flex items-center px-2 py-0.5 text-xs rounded-md border font-mono tabular-nums ${badgeClass}`}>
                       {categoryAchievements.length} items
                     </span>
                   </div>
-                  <p className="text-muted-foreground text-xs">Drag to reorder</p>
+                  <p className="text-slate-500 text-xs">Drag to reorder</p>
                 </div>
 
                 {categoryAchievements.length === 0 ? (
-                  <div className="text-center py-12 px-6 rounded-xl border-2 border-dashed border-[#B9E7E6] bg-white border border-[#B9E7E6] shadow-sm">
-                    <Award className="w-10 h-10 text-[#B9E7E6] mx-auto mb-4" />
-                    <p className="text-muted-foreground mb-2">No achievements in this category</p>
-                    <p className="text-xs text-[#527d85]">Add your first achievement to get started</p>
+                  <div className="text-center py-12 px-6 rounded-xl border border-dashed border-slate-300 bg-white">
+                    <Award className="w-8 h-8 text-slate-400 mx-auto mb-3" strokeWidth={1.5} />
+                    <p className="text-slate-600 text-sm mb-1">No achievements in this category</p>
+                    <p className="text-xs text-slate-500">Add an achievement to get started</p>
                   </div>
                 ) : (
                   <SortableContext items={categoryAchievements.map(a => a.id)} strategy={verticalListSortingStrategy}>
@@ -524,7 +519,7 @@ export default function AchievementsPage() {
             );
           })()}
         </DndContext>
-      </motion.div>
+      </div>
 
       <DeleteDialog
         isOpen={!!deleteTarget}

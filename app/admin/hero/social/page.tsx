@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import useSWR from 'swr';
-import { LinkIcon, Plus, Save, Loader2, X } from 'lucide-react';
+import { LinkIcon, Plus, Save, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
 import { DataTable } from '@/components/admin/DataTable';
 import { DeleteDialog } from '@/components/admin/DeleteDialog';
 import { HeroService } from '@/lib/services/hero';
@@ -82,9 +83,10 @@ export default function SocialLinksPage() {
       await mutate();
       setIsFormOpen(false);
       setEditingLink(null);
+      toast.success(editingLink ? 'Social link updated' : 'Social link created');
     } catch (err) {
       console.error(err);
-      alert('Failed to save social link');
+      toast.error('Failed to save social link');
     } finally {
       setSaving(false);
     }
@@ -105,9 +107,10 @@ export default function SocialLinksPage() {
 
       await mutate(socialLinks.filter((link) => link.id !== deleteTarget.id), false);
       setDeleteTarget(null);
+      toast.success('Social link deleted');
     } catch (err) {
       console.error(err);
-      alert('Failed to delete social link');
+      toast.error('Failed to delete social link');
     }
   };
 
@@ -117,7 +120,7 @@ export default function SocialLinksPage() {
       label: 'Platform',
       sortable: true,
       render: (item: SocialLink) => (
-        <span className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 font-medium capitalize text-xs">
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-cyan-50 border border-cyan-200 text-[#0e7490] font-medium capitalize text-xs">
           {item.platform}
         </span>
       ),
@@ -126,7 +129,7 @@ export default function SocialLinksPage() {
       key: 'username',
       label: 'Username',
       sortable: true,
-      render: (item: SocialLink) => <span className="text-[#0c282d] font-medium">{item.username}</span>,
+      render: (item: SocialLink) => <span className="text-slate-900 font-medium">{item.username}</span>,
     },
     {
       key: 'url',
@@ -138,13 +141,13 @@ export default function SocialLinksPage() {
             href={safeUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-cyan-400 hover:text-cyan-300 hover:underline text-sm truncate max-w-[200px] block"
+            className="text-[#0891b2] hover:text-[#0e7490] hover:underline text-sm truncate max-w-[220px] block"
             onClick={(e) => e.stopPropagation()}
           >
             {item.url}
           </a>
         ) : (
-          <span className="text-muted-foreground text-sm truncate max-w-[200px] block">
+          <span className="text-slate-500 text-sm truncate max-w-[220px] block">
             {item.url}
           </span>
         );
@@ -159,9 +162,9 @@ export default function SocialLinksPage() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-4">
-        <Loader2 className="w-8 h-8 animate-spin text-cyan-500" />
-        <p className="text-sm text-muted-foreground animate-pulse">Loading social links...</p>
+      <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-3">
+        <Loader2 className="w-8 h-8 animate-spin text-[#0891b2]" />
+        <p className="text-sm text-slate-500">Loading social links</p>
       </div>
     );
   }
@@ -169,7 +172,7 @@ export default function SocialLinksPage() {
   if (error) {
     return (
       <div className="flex items-center justify-center py-12">
-        <div className="text-red-400">Failed to load social links.</div>
+        <div className="text-red-700 text-sm">Failed to load social links</div>
       </div>
     );
   }
@@ -178,26 +181,26 @@ export default function SocialLinksPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-[#E2F4F3] border border-[#B9E7E6] flex items-center justify-center shadow-sm">
-            <LinkIcon className="w-6 h-6 text-[#0891b2]" />
+          <div className="w-11 h-11 rounded-xl bg-white border border-slate-200 flex items-center justify-center">
+            <LinkIcon className="w-5 h-5 text-[#0891b2]" strokeWidth={1.5} />
           </div>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-[#0c282d]">Social Links</h1>
-            <p className="text-sm text-[#527d85] font-medium">Manage your social media links</p>
+            <h1 className="text-2xl font-medium tracking-tight text-slate-900">Social links</h1>
+            <p className="text-sm text-slate-500">Manage your social media links</p>
           </div>
         </div>
 
-        <Button onClick={handleCreate} className="bg-[#6FD4E1] hover:bg-[#B9E7E6] text-[#0c282d] font-bold shadow-sm">
-          <Plus className="w-4 h-4 mr-2" /> Add Link
+        <Button onClick={handleCreate} className="bg-[#0891b2] hover:bg-[#0e7490] text-white font-medium">
+          <Plus className="w-4 h-4 mr-2" strokeWidth={1.5} /> Add link
         </Button>
       </div>
 
       <AnimatePresence>
         {isFormOpen && (
-          <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
-            <Card className="bg-white border border-[#B9E7E6] shadow-sm text-[#0c282d]">
-              <CardHeader className="border-b border-[#B9E7E6] pb-4">
-                <CardTitle className="text-lg">{editingLink ? 'Edit Social Link' : 'Add Social Link'}</CardTitle>
+          <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.18 }}>
+            <Card className="bg-white border border-slate-200 shadow-none text-slate-900">
+              <CardHeader className="border-b border-slate-200 pb-4">
+                <CardTitle className="text-base font-medium">{editingLink ? 'Edit social link' : 'Add social link'}</CardTitle>
               </CardHeader>
               <CardContent className="pt-6">
                 <form onSubmit={handleSubmit} className="space-y-4">
@@ -207,11 +210,11 @@ export default function SocialLinksPage() {
                       <select
                         value={formData.platform}
                         onChange={(e) => setFormData({ ...formData, platform: e.target.value as SocialLink['platform'] })}
-                        className="w-full h-10 px-3 py-2 rounded-md bg-white border border-[#B9E7E6] text-sm text-[#0c282d] focus:outline-none focus:ring-2 focus:ring-cyan-500/50"
+                        className="w-full h-10 px-3 py-2 rounded-lg bg-white border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-[#0891b2]"
                         required
                       >
                         {platforms.map((platform) => (
-                          <option key={platform.value} value={platform.value} className="bg-white text-[#0c282d]">
+                          <option key={platform.value} value={platform.value}>
                             {platform.label}
                           </option>
                         ))}
@@ -224,7 +227,7 @@ export default function SocialLinksPage() {
                         type="text"
                         value={formData.username}
                         onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-                        className="bg-white border border-[#B9E7E6]"
+                        className="border-slate-200"
                         placeholder="@username"
                         required
                       />
@@ -237,18 +240,18 @@ export default function SocialLinksPage() {
                       type="url"
                       value={formData.url}
                       onChange={(e) => setFormData({ ...formData, url: e.target.value })}
-                      className="bg-white border border-[#B9E7E6]"
+                      className="border-slate-200"
                       placeholder="https://..."
                       required
                     />
                   </div>
 
                   <div className="flex justify-end gap-3 pt-4">
-                    <Button type="button" variant="ghost" onClick={() => setIsFormOpen(false)} className="text-[#527d85] hover:text-[#0c282d] hover:bg-[#E2F4F3] font-bold">
+                    <Button type="button" variant="ghost" onClick={() => setIsFormOpen(false)}>
                       Cancel
                     </Button>
-                    <Button type="submit" disabled={saving} className="bg-[#6FD4E1] hover:bg-[#B9E7E6] text-[#0c282d] font-bold shadow-sm">
-                      {saving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
+                    <Button type="submit" disabled={saving} className="bg-[#0891b2] hover:bg-[#0e7490] text-white font-medium">
+                      {saving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" strokeWidth={1.5} />}
                       {editingLink ? 'Update' : 'Create'}
                     </Button>
                   </div>
@@ -259,18 +262,14 @@ export default function SocialLinksPage() {
         )}
       </AnimatePresence>
 
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
-        <div className="bg-white border border-[#B9E7E6] shadow-sm text-[#0c282d] rounded-2xl p-6">
-          <DataTable
-            data={socialLinks}
-            columns={columns}
-            onEdit={handleEdit}
-            onDelete={handleDelete}
-            searchPlaceholder="Search social links..."
-            emptyMessage="No social links found. Add your first link!"
-          />
-        </div>
-      </motion.div>
+      <DataTable
+        data={socialLinks}
+        columns={columns}
+        onEdit={handleEdit}
+        onDelete={handleDelete}
+        searchPlaceholder="Search social links"
+        emptyMessage="No social links found"
+      />
 
       <DeleteDialog
         isOpen={!!deleteTarget}

@@ -1,31 +1,23 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import useSWR from 'swr';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { useIsMobile } from '@/components/ui/use-mobile';
 import {
   Github,
-  Star,
-  GitFork,
-  Eye,
   ExternalLink,
-  Gauge,
-  Radio,
   Shield,
   Zap,
   X,
   Search,
   Filter,
-  Grid3X3,
-  List,
-  ChevronUp,
-  Calendar,
-  MapPin,
   Award,
-  Plus
+  Plane,
+  Mountain,
 } from 'lucide-react';
 import { API_BASE_URL } from '@/lib/config';
 import { safeExternalUrl } from '@/lib/safe-url';
@@ -68,12 +60,39 @@ interface HangarItem {
 
 export function AircraftHangar() {
   const [selectedItem, setSelectedItem] = useState<HangarItem | null>(null);
-  const [activeTab, setActiveTab] = useState<'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSystem, setSelectedSystem] = useState<string>('');
   const [showFilters, setShowFilters] = useState(false);
   const [showMore, setShowMore] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
+  const isMobile = useIsMobile();
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+
+  const openItem = useCallback((item: HangarItem) => {
+    if (typeof document !== 'undefined') {
+      previousFocusRef.current = document.activeElement as HTMLElement | null;
+    }
+    setSelectedItem(item);
+  }, []);
+
+  const closeItem = useCallback(() => {
+    setSelectedItem(null);
+  }, []);
+
+  useEffect(() => {
+    if (!selectedItem) {
+      previousFocusRef.current?.focus();
+      previousFocusRef.current = null;
+      return;
+    }
+    closeBtnRef.current?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelectedItem(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedItem]);
+
   const fetcher = async (url: string): Promise<HangarItem[]> => {
     const res = await fetch(url);
     if (!res.ok) throw new Error('Failed to fetch data');
@@ -88,27 +107,6 @@ export function AircraftHangar() {
   );
 
   const error = fetchError ? 'Failed to load project data' : null;
-
-  useEffect(() => {
-    const checkMobile = () => {
-      setIsMobile(window.innerWidth < 768);
-    };
-
-    checkMobile();
-    window.addEventListener('resize', checkMobile);
-
-    return () => window.removeEventListener('resize', checkMobile);
-  }, []);
-
-  const getColorClasses = (color: string) => {
-    const colors: { [key: string]: { main: string; glow: string; border: string } } = {
-      cyan: { main: '#6FD4E1', glow: 'transparent', border: 'border-[#6FD4E1]/30' },
-      green: { main: '#B9E7E6', glow: 'transparent', border: 'border-[#6FD4E1]/30' },
-      purple: { main: '#E2F4F3', glow: 'transparent', border: 'border-[#6FD4E1]/30' },
-      orange: { main: '#FFFFFF', glow: 'transparent', border: 'border-[#6FD4E1]/30' }
-    };
-    return colors[color] || colors.cyan;
-  };
 
   // Get all unique systems
   const allSystems = useMemo(() => {
@@ -147,7 +145,7 @@ export function AircraftHangar() {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <div className="text-[#527d85] font-mono font-medium">Loading aircraft hangar...</div>
+        <div className="text-[#476f77] text-sm font-mono">Loading aircraft hangar</div>
       </div>
     );
   }
@@ -155,7 +153,7 @@ export function AircraftHangar() {
   if (error) {
     return (
       <div className="flex items-center justify-center py-12">
-        <div className="text-red-500 font-mono">{error}</div>
+        <div className="text-red-700 text-sm font-mono">{error}</div>
       </div>
     );
   }
@@ -163,93 +161,87 @@ export function AircraftHangar() {
   if (hangarItems.length === 0) {
     return (
       <div className="flex items-center justify-center py-12">
-        <div className="text-[#527d85] font-mono font-medium">No aircraft in hangar</div>
+        <div className="text-[#476f77] text-sm font-mono">No aircraft in hangar</div>
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
-      {/* Header with Controls */}
-      <div className="flex flex-col gap-4">
-        {/* Controls */}
-        <div className="flex flex-col md:flex-row md:items-center gap-4">
-          {/* Search and Filter in same row */}
-          <div className="flex items-center gap-3 w-full md:w-auto">
-            {/* Search */}
-            <div className="flex items-center gap-2 px-3.5 py-2 bg-white border border-[#B9E7E6] rounded-xl hover:border-[#6FD4E1] focus-within:border-[#6FD4E1] shadow-sm transition-all flex-1 md:min-w-[200px]">
-              <Search className="w-4 h-4 text-[#527d85] flex-shrink-0" />
-              <input
-                type="text"
-                placeholder="Search..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="bg-transparent border-none outline-none text-[#0c282d] text-sm placeholder-[#527d85] w-full font-medium"
-              />
-              {searchQuery && (
-                <button
-                  onClick={() => setSearchQuery('')}
-                  aria-label="Hapus pencarian"
-                  className="text-[#527d85] hover:text-[#0c282d] transition-colors flex-shrink-0"
-                >
-                  <X className="w-4 h-4" aria-hidden="true" />
-                </button>
-              )}
-            </div>
-
-            {/* Filter Toggle */}
-            <motion.button
-              onClick={() => setShowFilters(!showFilters)}
-              aria-label="Tampilkan filter"
-              aria-pressed={showFilters}
-              className={`p-2 rounded-xl border transition-all flex-shrink-0 ${
-                showFilters
-                  ? 'bg-[#6FD4E1] border-[#6FD4E1] text-[#0c282d] font-bold shadow-sm'
-                  : 'bg-white border-[#B9E7E6] text-[#0c282d] hover:border-[#6FD4E1] shadow-sm'
-              }`}
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
+      {/* Controls */}
+      <div className="flex items-center gap-2 w-full md:w-auto">
+        <div className="flex items-center gap-2 h-9 px-3 bg-white border border-[#0c282d]/15 rounded-lg focus-within:border-[#0891b2] transition-colors flex-1 md:flex-initial md:w-64">
+          <Search className="w-4 h-4 text-[#476f77] shrink-0" strokeWidth={1.5} />
+          <input
+            type="text"
+            placeholder="Search"
+            aria-label="Search projects"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="bg-transparent border-none outline-none text-[#0c282d] text-sm placeholder:text-[#476f77] w-full"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label="Clear search"
+              className="text-[#476f77] hover:text-[#0c282d] transition-colors shrink-0 cursor-pointer"
             >
-              <Filter className="w-4 h-4" aria-hidden="true" />
-            </motion.button>
-          </div>
+              <X className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
+            </button>
+          )}
         </div>
+
+        <button
+          type="button"
+          onClick={() => setShowFilters(!showFilters)}
+          aria-label="Toggle filters"
+          aria-pressed={showFilters}
+          className={`h-9 w-9 flex items-center justify-center rounded-lg border transition-colors duration-150 shrink-0 cursor-pointer ${
+            showFilters
+              ? 'bg-[#0c282d] border-[#0c282d] text-white'
+              : 'bg-white border-[#0c282d]/15 text-[#2d5f68] hover:text-[#0c282d] hover:border-[#0891b2]/40'
+          }`}
+        >
+          <Filter className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
+        </button>
       </div>
 
       {/* Filters Panel */}
       <AnimatePresence>
         {showFilters && (
           <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            className="overflow-hidden"
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
           >
-            <div className="p-4 rounded-xl bg-white border border-[#B9E7E6] shadow-sm">
-              <div className="flex items-center justify-between mb-4">
-                <h4 className="text-[#0c282d] font-bold">Filters</h4>
+            <div className="p-4 rounded-xl bg-white border border-[#0c282d]/10 shadow-xs">
+              <div className="flex items-center justify-between mb-3">
+                <h4 className="text-[#0c282d] text-sm font-medium">Filters</h4>
                 <button
+                  type="button"
                   onClick={() => {
                     setSelectedSystem('');
                     setShowFilters(false);
                   }}
-                  aria-label="Tutup filter"
-                  className="text-[#527d85] hover:text-[#0c282d] p-1"
+                  aria-label="Close filters"
+                  className="text-[#476f77] hover:text-[#0c282d] p-1 cursor-pointer"
                 >
-                  <X className="w-4 h-4" aria-hidden="true" />
+                  <X className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
                 </button>
               </div>
 
-              {/* System Filter */}
               <div>
-                <label className="block text-[#527d85] font-bold text-sm mb-2">Technology</label>
+                <label className="block text-[#476f77] text-xs font-mono mb-2">Technology</label>
                 <div className="flex flex-wrap gap-2">
                   <button
+                    type="button"
                     onClick={() => setSelectedSystem('')}
-                    className={`px-3 py-1 rounded-lg text-sm transition-all ${
+                    className={`px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                       selectedSystem === ''
-                        ? 'bg-[#6FD4E1] border border-[#6FD4E1] text-[#0c282d] font-bold shadow-sm'
-                        : 'bg-[#E2F4F3]/50 border border-[#B9E7E6] text-[#0c282d] hover:border-[#6FD4E1]'
+                        ? 'bg-[#0c282d] text-white'
+                        : 'bg-[#F7FBFB] border border-[#0c282d]/10 text-[#0c282d] hover:border-[#0891b2]/40'
                     }`}
                   >
                     All
@@ -257,11 +249,12 @@ export function AircraftHangar() {
                   {allSystems.map((system) => (
                     <button
                       key={system}
+                      type="button"
                       onClick={() => setSelectedSystem(system)}
-                      className={`px-3 py-1 rounded-lg text-sm font-mono transition-all ${
+                      className={`px-3 py-1 rounded-md text-xs font-mono transition-colors cursor-pointer ${
                         selectedSystem === system
-                          ? 'bg-[#6FD4E1] border border-[#6FD4E1] text-[#0c282d] font-bold shadow-sm'
-                          : 'bg-[#E2F4F3]/50 border border-[#B9E7E6] text-[#0c282d] hover:border-[#6FD4E1]'
+                          ? 'bg-[#0c282d] text-white'
+                          : 'bg-[#F7FBFB] border border-[#0c282d]/10 text-[#0c282d] hover:border-[#0891b2]/40'
                       }`}
                     >
                       {system}
@@ -275,98 +268,90 @@ export function AircraftHangar() {
       </AnimatePresence>
 
       {/* Results Count */}
-      <div className="text-[#2d5f68] font-medium text-sm">
+      <div className="text-[#476f77] text-xs font-mono tabular-nums">
         Showing {filteredItems.length} of {hangarItems.length} projects
         {(searchQuery || selectedSystem) && (
-          <span className="ml-2 font-semibold text-[#0c282d]">
-            {searchQuery && `• Search: "${searchQuery}"`}
-            {selectedSystem && `• Tech: ${selectedSystem}`}
+          <span className="ml-2 text-[#0c282d]">
+            {searchQuery && `· Search: "${searchQuery}"`}
+            {selectedSystem && `· Tech: ${selectedSystem}`}
           </span>
         )}
       </div>
 
       {/* Items Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
-        <AnimatePresence mode="popLayout">
-          {displayedItems.map((item, index) => {
-            const colors = getColorClasses(item.color);
-
-            return (
-                <motion.div
-                  key={item.id}
-                  layout
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.9 }}
-                  transition={{ delay: index * 0.05 }}
-                  onClick={() => setSelectedItem(item)}
-                >
-                  <Card className="group cursor-pointer bg-white/95 border border-[#B9E7E6] hover:border-[#6FD4E1] hover:shadow-md transition-all overflow-hidden h-full shadow-sm">
-                    {/* Header */}
-                    <div
-                      className="px-4 py-3 border-b border-[#B9E7E6] bg-[#E2F4F3]/70"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        {/* Icon */}
-                        <div className="flex items-center gap-3">
-                          <div
-                            className="w-10 h-10 rounded-xl flex items-center justify-center border border-[#B9E7E6] bg-white text-[#0891b2] shadow-sm text-xl"
-                          >
-                            <Github className="w-6 h-6" />
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-2">
-                              <div className="text-xs text-[#527d85] font-bold uppercase tracking-wider font-mono">
-                                {item.classification}
-                              </div>
-                            </div>
-                            <div className="text-xs font-mono text-[#0c282d] font-semibold truncate">
-                              {item.model}
-                            </div>
-                          </div>
-                        </div>
-                      </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {displayedItems.map((item, index) => (
+          <motion.div
+            key={item.id}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{
+              duration: 0.3,
+              delay: Math.min(index, 5) * 0.05,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+          >
+            <Card className="bg-white border border-[#0c282d]/10 hover:border-[#0891b2]/40 hover:-translate-y-0.5 transition-[transform,border-color] duration-150 overflow-hidden h-full shadow-xs">
+              <button
+                type="button"
+                onClick={() => openItem(item)}
+                aria-label={`View project details for ${item.name}`}
+                className="w-full h-full text-left cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0891b2]"
+              >
+              <div className="px-4 py-3 border-b border-[#0c282d]/10 bg-[#F7FBFB]">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-lg flex items-center justify-center border border-[#0c282d]/10 bg-white text-[#0891b2] shrink-0">
+                    <Github className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs text-[#476f77] font-mono truncate">
+                      {item.classification}
                     </div>
+                    <div className="text-xs font-mono text-[#0c282d] font-medium truncate">
+                      {item.model}
+                    </div>
+                  </div>
+                </div>
+              </div>
 
-                    {/* Content */}
-                    <CardContent className="p-4 space-y-4 bg-white">
-                      {/* Title & Description */}
-                      <div>
-                        <h4 className="text-[#0c282d] font-mono font-bold mb-2 truncate">{item.name}</h4>
-                        <p className="text-[#2d5f68] text-sm line-clamp-2 leading-relaxed">
-                          {item.description}
-                        </p>
-                      </div>
+              <CardContent className="p-4 space-y-4 bg-white">
+                <div>
+                  <h4 className="text-[#0c282d] font-medium text-sm mb-1.5 truncate">{item.name}</h4>
+                  <p className="text-[#2d5f68] text-sm line-clamp-2 leading-relaxed">
+                    {item.description}
+                  </p>
+                </div>
 
-                      {/* Stats Panel */}
-                      <div className="grid grid-cols-1 gap-2">
-                        <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-[#E2F4F3]/50 border border-[#B9E7E6]">
-                          <Shield className="w-3.5 h-3.5 text-[#0891b2]" />
-                          <div className="min-w-0 flex-1">
-                            <div className="text-[10px] text-[#527d85] uppercase font-mono font-bold">On board system</div>
-                            <div className="text-xs text-[#0c282d] font-mono truncate font-medium">
-                              {item.systems.slice(0, 3).join(', ')}{item.systems.length > 3 ? '...' : ''}
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </motion.div>
-            );
-          })}
-        </AnimatePresence>
+                <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-[#F7FBFB] border border-[#0c282d]/10">
+                  <Shield className="w-4 h-4 text-[#0891b2] shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs text-[#476f77] font-mono">Onboard systems</div>
+                    <div className="text-xs text-[#0c282d] font-mono truncate">
+                      {item.systems.slice(0, 3).join(', ')}{item.systems.length > 3 ? ` +${item.systems.length - 3}` : ''}
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+              </button>
+            </Card>
+          </motion.div>
+        ))}
       </div>
 
       {/* Show More Button */}
       {filteredItems.length > (isMobile ? 3 : 6) && (
-        <div className="flex justify-center mt-8">
+        <div className="flex justify-center mt-6">
           <Button
             onClick={() => setShowMore(!showMore)}
             variant="outline"
-            className="border border-[#6FD4E1] bg-white text-[#0c282d] hover:bg-[#6FD4E1]/20 font-mono uppercase tracking-wider text-xs rounded-xl font-bold shadow-sm"
+            className="font-mono text-xs tabular-nums"
           >
-            {showMore ? 'Show Less' : `Show ${filteredItems.length - (isMobile ? 3 : 6)} More Projects`}
+            {showMore
+              ? 'Show less'
+              : (() => {
+                  const remaining = filteredItems.length - (isMobile ? 3 : 6);
+                  return `Show ${remaining} more ${remaining === 1 ? 'project' : 'projects'}`;
+                })()}
           </Button>
         </div>
       )}
@@ -376,149 +361,137 @@ export function AircraftHangar() {
         <AnimatePresence>
           {selectedItem && (
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="hangar-detail-title"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
+              transition={{ duration: 0.18 }}
               className="fixed inset-0 z-[100] flex items-center justify-center p-4 pointer-events-none"
             >
-              {/* Backdrop */}
               <motion.div
                 initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="absolute inset-0 bg-black/70 backdrop-blur-sm pointer-events-auto"
-              onClick={() => setSelectedItem(null)}
-            />
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="absolute inset-0 bg-[#0c282d]/40 backdrop-blur-xs pointer-events-auto"
+                onClick={closeItem}
+              />
 
-            {/* Modal */}
-            <motion.div
-              initial={{ scale: 0.9, y: 20 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.9, y: 20 }}
-              transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-              className="relative w-full max-w-3xl pointer-events-auto"
-            >
-              {(() => {
-                const colors = getColorClasses(selectedItem.color);
-
-                return (
-                  <div className="relative w-full max-h-[90vh] flex flex-col rounded-2xl bg-white/98 backdrop-blur-2xl border border-[#B9E7E6] shadow-2xl overflow-hidden">
-                    {/* Header */}
-                    <div
-                      className="sticky top-0 px-4 md:px-6 py-4 border-b border-[#B9E7E6] z-10 backdrop-blur-xl bg-[#E2F4F3]/80"
-                    >
-                      <div className="flex items-start justify-between gap-3 md:gap-4">
-                        <div className="flex items-center gap-2 md:gap-4 flex-1 min-w-0">
-                          <div
-                            className="w-10 h-10 md:w-14 md:h-14 rounded-xl md:rounded-2xl flex items-center justify-center border border-[#B9E7E6] bg-white text-[#0891b2] text-lg md:text-2xl flex-shrink-0 shadow-sm"
-                          >
-                            <Github className="w-6 h-6" />
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <h3 className="text-[#0c282d] font-bold text-sm md:text-base mb-1 truncate">{selectedItem.name}</h3>
-                            <p className="text-[#0891b2] font-semibold text-xs md:text-sm truncate">{selectedItem.model}</p>
-                          </div>
+              <motion.div
+                initial={{ scale: 0.97, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.97, opacity: 0 }}
+                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                className="relative w-full max-w-3xl pointer-events-auto"
+              >
+                <div className="relative w-full max-h-[90vh] flex flex-col rounded-2xl bg-white border border-[#0c282d]/15 shadow-xl overflow-hidden">
+                  <div className="sticky top-0 px-6 py-4 border-b border-[#0c282d]/10 z-10 bg-[#F7FBFB]">
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex items-center gap-3 flex-1 min-w-0">
+                        <div className="w-11 h-11 rounded-xl flex items-center justify-center border border-[#0c282d]/10 bg-white text-[#0891b2] shrink-0">
+                          <Github className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />
                         </div>
-
-                        <button
-                          onClick={() => setSelectedItem(null)}
-                          aria-label="Tutup detail"
-                          className="w-8 h-8 md:w-9 md:h-9 rounded-lg bg-white hover:bg-[#E2F4F3] border border-[#B9E7E6] flex items-center justify-center transition-colors flex-shrink-0 text-[#0c282d]"
-                        >
-                          <X className="w-4 h-4 md:w-5 md:h-5 text-[#0c282d]" aria-hidden="true" />
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Content - Scrollable */}
-                    <div className="flex-1 overflow-y-auto overscroll-contain scroll-smooth p-4 md:p-6 pb-6 md:pb-8 space-y-6">
-                      {/* Category Badge */}
-                      <div className="flex flex-wrap gap-3">
-                        <div
-                          className="px-4 py-2 rounded-xl border border-[#B9E7E6] bg-[#E2F4F3] text-[#0c282d] font-bold"
-                        >
-                          <div className="text-xs uppercase tracking-wider">
-                            {selectedItem.category === 'github' ? '💻 GitHub Project' : 
-                             selectedItem.category === 'flight' ? '✈️ Flight Award' : 
-                             '⛰️ Mountain Expedition'}
-                          </div>
+                        <div className="min-w-0 flex-1">
+                          <h3 id="hangar-detail-title" className="text-[#0c282d] font-medium text-base mb-0.5 truncate">{selectedItem.name}</h3>
+                          <p className="text-[#0e7490] text-sm truncate">{selectedItem.model}</p>
                         </div>
                       </div>
 
-                      {/* Description */}
-                      <div>
-                        <div className="flex items-center gap-2 mb-3">
-                          <Shield className="w-4 h-4 text-[#0891b2]" />
-                          <span className="text-sm uppercase tracking-wider font-bold text-[#0c282d]">
-                            Overview
-                          </span>
-                        </div>
-                        <p className="text-[#2d5f68] leading-relaxed font-medium">
-                          {selectedItem.description}
-                        </p>
-                      </div>
-
-                      {/* Systems/Skills */}
-                      <div>
-                        <div className="flex items-center gap-2 mb-3">
-                          <Zap className="w-4 h-4 text-[#0891b2]" />
-                          <span className="text-sm uppercase tracking-wider font-bold text-[#0c282d]">
-                            {selectedItem.category === 'github' ? 'Onboard Systems' : 'Skills & Techniques'}
-                          </span>
-                        </div>
-                        <div className="flex flex-wrap gap-2">
-                          {selectedItem.systems.map((system, idx) => (
-                            <span
-                              key={idx}
-                              className="px-3 py-2 rounded-lg border border-[#B9E7E6] bg-[#E2F4F3]/60 text-[#0c282d] font-mono text-sm font-bold"
-                            >
-                              {system}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* Achievements (for flight & mountain) */}
-                      {selectedItem.achievements && selectedItem.achievements.length > 0 && (
-                        <div>
-                          <div className="flex items-center gap-2 mb-3">
-                            <Award className="w-4 h-4 text-[#0891b2]" />
-                            <span className="text-sm uppercase tracking-wider font-bold text-[#0c282d]">
-                              Key Achievements
-                            </span>
-                          </div>
-                          <ul className="space-y-2">
-                            {selectedItem.achievements.map((achievement, idx) => (
-                              <li key={idx} className="flex items-start gap-2 text-[#2d5f68] font-medium">
-                                <div className="w-1.5 h-1.5 rounded-full mt-2 flex-shrink-0 bg-[#0891b2]" />
-                                <span>{achievement}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-
-                      {/* Action Button (GitHub only) */}
-                      {safeExternalUrl(selectedItem.url) && (
-                        <a
-                          href={safeExternalUrl(selectedItem.url)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="block w-full py-3 rounded-xl border border-[#6FD4E1] bg-[#6FD4E1] text-[#0c282d] hover:bg-[#B9E7E6] transition-all text-center font-mono uppercase tracking-wider text-sm font-bold shadow-sm"
-                        >
-                          <div className="flex items-center justify-center gap-2">
-                            <ExternalLink className="w-4 h-4" />
-                            <span>View on GitHub</span>
-                          </div>
-                        </a>
-                      )}
+                      <button
+                        ref={closeBtnRef}
+                        type="button"
+                        onClick={closeItem}
+                        aria-label="Close details"
+                        className="w-10 h-10 rounded-lg bg-white hover:bg-[#E2F4F3] border border-[#0c282d]/10 flex items-center justify-center transition-colors shrink-0 text-[#0c282d] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0891b2]"
+                      >
+                        <X className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
+                      </button>
                     </div>
                   </div>
-                );
-              })()}
+
+                  <div className="flex-1 overflow-y-auto overscroll-contain p-6 space-y-6">
+                    <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[#0c282d]/10 bg-[#F7FBFB] text-[#0c282d] text-xs font-mono">
+                      {selectedItem.category === 'github' ? (
+                        <>
+                          <Github className="w-4 h-4 text-[#0891b2]" strokeWidth={1.5} />
+                          <span>GitHub project</span>
+                        </>
+                      ) : selectedItem.category === 'flight' ? (
+                        <>
+                          <Plane className="w-4 h-4 text-[#0891b2]" strokeWidth={1.5} />
+                          <span>Flight award</span>
+                        </>
+                      ) : (
+                        <>
+                          <Mountain className="w-4 h-4 text-[#0891b2]" strokeWidth={1.5} />
+                          <span>Mountain expedition</span>
+                        </>
+                      )}
+                    </div>
+
+                    <div>
+                      <div className="flex items-center gap-2 mb-2">
+                        <Shield className="w-4 h-4 text-[#0891b2]" strokeWidth={1.5} />
+                        <span className="text-sm font-medium text-[#0c282d]">Overview</span>
+                      </div>
+                      <p className="text-[#2d5f68] text-sm leading-relaxed">
+                        {selectedItem.description}
+                      </p>
+                    </div>
+
+                    <div>
+                      <div className="flex items-center gap-2 mb-2">
+                        <Zap className="w-4 h-4 text-[#0891b2]" strokeWidth={1.5} />
+                        <span className="text-sm font-medium text-[#0c282d]">
+                          {selectedItem.category === 'github' ? 'Onboard systems' : 'Skills & techniques'}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {selectedItem.systems.map((system, idx) => (
+                          <span
+                            key={idx}
+                            className="px-3 py-1 rounded-md border border-[#0c282d]/10 bg-[#F7FBFB] text-[#0c282d] font-mono text-xs"
+                          >
+                            {system}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    {selectedItem.achievements && selectedItem.achievements.length > 0 && (
+                      <div>
+                        <div className="flex items-center gap-2 mb-2">
+                          <Award className="w-4 h-4 text-[#0891b2]" strokeWidth={1.5} />
+                          <span className="text-sm font-medium text-[#0c282d]">Key achievements</span>
+                        </div>
+                        <ul className="space-y-2">
+                          {selectedItem.achievements.map((achievement, idx) => (
+                            <li key={idx} className="flex items-start gap-2 text-sm text-[#2d5f68]">
+                              <span className="w-1.5 h-1.5 rounded-full mt-2 shrink-0 bg-[#0891b2]" />
+                              <span>{achievement}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {safeExternalUrl(selectedItem.url) && (
+                      <a
+                        href={safeExternalUrl(selectedItem.url)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-center gap-2 w-full h-11 rounded-lg bg-[#0c282d] text-white hover:bg-[#163e46] transition-colors text-sm font-medium"
+                      >
+                        <ExternalLink className="w-4 h-4" strokeWidth={1.5} />
+                        <span>View on GitHub</span>
+                      </a>
+                    )}
+                  </div>
+                </div>
+              </motion.div>
             </motion.div>
-          </motion.div>
-        )}
+          )}
         </AnimatePresence>,
         document.body
       )}

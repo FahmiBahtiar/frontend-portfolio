@@ -1,9 +1,9 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { motion } from 'motion/react';
 import useSWR from 'swr';
-import { Plane, Plus, Trash2, Save, Clock, MapPin, X, Star, GripVertical, Loader2 } from 'lucide-react';
+import { Plane, Plus, Save, Clock, MapPin, X, Star, GripVertical, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
 import { DeleteDialog } from '@/components/admin/DeleteDialog';
 import { calculateDurationInMonths, getDisplayDuration } from '@/lib/experience/duration';
 import {
@@ -136,7 +136,7 @@ export default function FlightLogbookPage() {
         );
       } catch (err) {
         console.error('Error updating flight order:', err);
-        alert('Failed to update flight order');
+        toast.error('Failed to update flight order');
         mutate();
       }
     }
@@ -155,12 +155,13 @@ export default function FlightLogbookPage() {
           flights.map((f) => (f.id === flight.id ? { ...f, isActive: !f.isActive } : f)),
           false
         );
+        toast.success('Flight status updated');
       } else {
-        alert('Failed to update flight status');
+        toast.error('Failed to update flight status');
       }
     } catch (error) {
       console.error('Error toggling active status:', error);
-      alert('Failed to update flight status');
+      toast.error('Failed to update flight status');
     }
   };
 
@@ -234,9 +235,13 @@ export default function FlightLogbookPage() {
         const response = await fetch(`/api/admin/experience/flights/${deleteId}`, { method: 'DELETE' });
         if (response.ok) {
           mutate(flights.filter((f) => f.id !== deleteId), false);
+          toast.success('Flight entry deleted');
+        } else {
+          toast.error('Failed to delete flight entry');
         }
       } catch (err) {
         console.error('Error deleting flight:', err);
+        toast.error('Failed to delete flight entry');
       }
       setDeleteId(null);
     }
@@ -292,13 +297,13 @@ export default function FlightLogbookPage() {
     // Validate with specific field names
     const missing: string[] = [];
     if (!formData.company?.trim()) missing.push('Company');
-    if (!formData.projectName?.trim()) missing.push('Project Name');
-    if (!highlightedRole?.trim() && currentRoles.length === 0) missing.push('Roles (Role / Posisi)');
-    if (!formData.departure?.date) missing.push('Departure Date (Tanggal Mulai)');
-    if (!isOngoing && !arrivalDate) missing.push('End Date (Tanggal Selesai)');
+    if (!formData.projectName?.trim()) missing.push('Project name');
+    if (!highlightedRole?.trim() && currentRoles.length === 0) missing.push('Roles');
+    if (!formData.departure?.date) missing.push('Start date');
+    if (!isOngoing && !arrivalDate) missing.push('End date');
 
     if (missing.length > 0) {
-      alert(`Mohon lengkapi field berikut: ${missing.join(', ')}`);
+      toast.error(`Please complete: ${missing.join(', ')}`);
       return;
     }
 
@@ -353,9 +358,10 @@ export default function FlightLogbookPage() {
 
       await mutate();
       resetForm();
+      toast.success(editingId ? 'Flight entry updated' : 'Flight entry created');
     } catch (err) {
       console.error('Error saving flight:', err);
-      alert('Failed to save flight entry');
+      toast.error('Failed to save flight entry');
     } finally {
       setSaving(false);
     }
@@ -434,9 +440,9 @@ export default function FlightLogbookPage() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-4">
-        <Loader2 className="w-8 h-8 animate-spin text-cyan-500" />
-        <p className="text-sm text-muted-foreground animate-pulse">Loading flight logbook...</p>
+      <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-3">
+        <Loader2 className="w-8 h-8 animate-spin text-[#0891b2]" />
+        <p className="text-sm text-slate-500">Loading flight logbook</p>
       </div>
     );
   }
@@ -444,7 +450,7 @@ export default function FlightLogbookPage() {
   if (error) {
     return (
       <div className="flex items-center justify-center py-12">
-        <div className="text-red-400">Failed to load flight entries.</div>
+        <div className="text-red-700 text-sm">Failed to load flight entries</div>
       </div>
     );
   }
@@ -453,38 +459,36 @@ export default function FlightLogbookPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-[#E2F4F3] border border-[#B9E7E6] flex items-center justify-center shadow-sm">
-            <Plane className="w-6 h-6 text-[#0891b2]" />
+          <div className="w-11 h-11 rounded-xl bg-white border border-slate-200 flex items-center justify-center">
+            <Plane className="w-5 h-5 text-[#0891b2]" strokeWidth={1.5} />
           </div>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-[#0c282d]">Work Logbook</h1>
-            <p className="text-sm text-[#527d85] font-medium">Track your projects, experience & achievements</p>
+            <h1 className="text-2xl font-medium tracking-tight text-slate-900">Work logbook</h1>
+            <p className="text-sm text-slate-500">Track your projects, experience, and achievements</p>
           </div>
         </div>
 
-        <Button onClick={() => setIsFormOpen(true)} className="bg-[#6FD4E1] hover:bg-[#B9E7E6] text-[#0c282d] font-bold shadow-sm">
-          <Plus className="w-4 h-4 mr-2" /> Add Project
+        <Button onClick={() => setIsFormOpen(true)} className="bg-[#0891b2] hover:bg-[#0e7490] text-white font-medium">
+          <Plus className="w-4 h-4 mr-2" strokeWidth={1.5} /> Add entry
         </Button>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: 'Total Projects', value: totalProjects, icon: Clock, color: 'text-[#0891b2]' },
-          { label: 'Development', value: developmentProjects, icon: Plane, color: 'text-[#0891b2]' },
-          { label: 'Freelance', value: freelanceProjects, icon: Plane, color: 'text-amber-700' },
-          { label: 'Open Source', value: openSourceProjects, icon: MapPin, color: 'text-emerald-700' },
+          { label: 'Total entries', value: totalProjects, icon: Clock },
+          { label: 'Development', value: developmentProjects, icon: Plane },
+          { label: 'Freelance', value: freelanceProjects, icon: Plane },
+          { label: 'Open source', value: openSourceProjects, icon: MapPin },
         ].map((stat, i) => (
-          <motion.div key={i} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}>
-            <Card className="bg-white border border-[#B9E7E6] shadow-sm text-[#0c282d]">
-              <CardContent className="p-4">
-                <div className="flex items-center gap-2 mb-2">
-                  <stat.icon className={`w-5 h-5 ${stat.color}`} />
-                  <p className="text-[#527d85] font-medium text-sm">{stat.label}</p>
-                </div>
-                <p className="text-2xl font-bold text-[#0c282d]">{stat.value}</p>
-              </CardContent>
-            </Card>
-          </motion.div>
+          <Card key={i} className="bg-white border border-slate-200 shadow-none text-slate-900">
+            <CardContent className="p-4">
+              <div className="flex items-center gap-2 mb-2">
+                <stat.icon className="w-4 h-4 text-[#0891b2]" strokeWidth={1.5} />
+                <p className="text-slate-500 text-xs">{stat.label}</p>
+              </div>
+              <p className="text-2xl font-medium tabular-nums text-slate-900">{stat.value}</p>
+            </CardContent>
+          </Card>
         ))}
       </div>
 
@@ -492,11 +496,12 @@ export default function FlightLogbookPage() {
         {flightTypes.map((type) => (
           <button
             key={type}
+            type="button"
             onClick={() => setFilterType(type)}
-            className={`px-4 py-2 rounded-xl font-bold transition-all text-sm ${
+            className={`px-3.5 h-9 rounded-lg font-medium transition-colors text-sm cursor-pointer ${
               filterType === type
-                ? 'bg-[#6FD4E1] text-[#0c282d] shadow-sm'
-                : 'bg-white border border-[#B9E7E6] text-[#527d85] hover:bg-[#E2F4F3] hover:text-[#0c282d]'
+                ? 'bg-slate-900 text-white'
+                : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900'
             }`}
           >
             {type}
@@ -505,237 +510,233 @@ export default function FlightLogbookPage() {
       </div>
 
       {isFormOpen && (
-        <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }}>
-          <Card className="bg-white border border-[#B9E7E6] shadow-sm text-[#0c282d]">
-            <CardHeader className="border-b border-[#B9E7E6] pb-4">
-              <CardTitle className="text-lg text-[#0c282d] font-bold">{editingId ? 'Edit Project Entry' : 'Add New Project'}</CardTitle>
-            </CardHeader>
-            <CardContent className="pt-6">
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div className="space-y-2">
-                    <Label className="text-[#0c282d] font-bold">Departure Date (Tanggal Mulai)</Label>
-                    <Input type="date" value={formData.departure.date} onChange={(e) => setFormData({ ...formData, departure: { ...formData.departure, date: e.target.value } })} className="bg-white border border-[#B9E7E6] text-[#0c282d] font-medium" required />
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-[#0c282d] font-bold">
-                      End Date {formData.isActive || formData.arrival.status === 'In Progress' ? <span className="text-xs font-normal text-[#527d85]">(Opsional jika aktif)</span> : ''}
-                    </Label>
-                    <Input type="date" value={formData.arrival.date} onChange={(e) => setFormData({ ...formData, arrival: { ...formData.arrival, date: e.target.value } })} className="bg-white border border-[#B9E7E6] text-[#0c282d] font-medium" required={!formData.isActive && formData.arrival.status !== 'In Progress'} />
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-[#0c282d] font-bold">Status</Label>
-                    <select
-                      value={formData.arrival.status}
-                      onChange={(e) => setFormData({ ...formData, arrival: { ...formData.arrival, status: e.target.value } })}
-                      className="w-full h-10 px-3 py-2 rounded-xl bg-white border border-[#B9E7E6] text-sm text-[#0c282d] font-semibold focus:outline-none focus:border-[#6FD4E1] shadow-sm"
-                      required
-                    >
-                      <option value="Landed" className="bg-white text-[#0c282d]">Complete</option>
-                      <option value="In Progress" className="bg-white text-[#0c282d]">In Progress</option>
-                      <option value="Cancelled" className="bg-white text-[#0c282d]">Cancelled</option>
-                    </select>
-                  </div>
+        <Card className="bg-white border border-slate-200 shadow-none text-slate-900">
+          <CardHeader className="border-b border-slate-200 pb-4">
+            <CardTitle className="text-base font-medium">{editingId ? 'Edit entry' : 'Add new entry'}</CardTitle>
+          </CardHeader>
+          <CardContent className="pt-6">
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="space-y-2">
+                  <Label>Start date</Label>
+                  <Input type="date" value={formData.departure.date} onChange={(e) => setFormData({ ...formData, departure: { ...formData.departure, date: e.target.value } })} className="border-slate-200" required />
+                </div>
+                <div className="space-y-2">
+                  <Label>
+                    End date {formData.isActive || formData.arrival.status === 'In Progress' ? <span className="text-xs font-normal text-slate-500">(optional if active)</span> : ''}
+                  </Label>
+                  <Input type="date" value={formData.arrival.date} onChange={(e) => setFormData({ ...formData, arrival: { ...formData.arrival, date: e.target.value } })} className="border-slate-200" required={!formData.isActive && formData.arrival.status !== 'In Progress'} />
+                </div>
+                <div className="space-y-2">
+                  <Label>Status</Label>
+                  <select
+                    value={formData.arrival.status}
+                    onChange={(e) => setFormData({ ...formData, arrival: { ...formData.arrival, status: e.target.value } })}
+                    className="w-full h-10 px-3 py-2 rounded-lg bg-white border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-[#0891b2]"
+                    required
+                  >
+                    <option value="Landed">Complete</option>
+                    <option value="In Progress">In Progress</option>
+                    <option value="Cancelled">Cancelled</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Project name</Label>
+                  <Input type="text" value={formData.projectName} onChange={(e) => setFormData({ ...formData, projectName: e.target.value })} className="border-slate-200" placeholder="E-Commerce Platform" required />
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label className="text-[#0c282d] font-bold">Project Name</Label>
-                    <Input type="text" value={formData.projectName} onChange={(e) => setFormData({ ...formData, projectName: e.target.value })} className="bg-white border border-[#B9E7E6] text-[#0c282d] font-medium" placeholder="E-Commerce Platform" required />
-                  </div>
+                <div className="space-y-2">
+                  <Label>Roles</Label>
+                  <div className="space-y-3">
+                    <div className="flex gap-2">
+                      <Input
+                        id="role-input"
+                        className="border-slate-200"
+                        placeholder="Add a role (e.g. Software Engineer)"
+                        onKeyPress={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            const input = e.target as HTMLInputElement;
+                            addRole(input.value);
+                            input.value = '';
+                          }
+                        }}
+                      />
+                      <Button type="button" variant="outline" onClick={() => {
+                        const input = document.getElementById('role-input') as HTMLInputElement;
+                        addRole(input.value);
+                        input.value = '';
+                      }} className="border-slate-200">
+                        <Plus className="w-4 h-4" strokeWidth={1.5} />
+                      </Button>
+                    </div>
 
-                  <div className="space-y-2">
-                    <Label className="text-[#0c282d] font-bold">Roles (Role / Posisi)</Label>
-                    <div className="space-y-3">
-                      <div className="flex gap-2">
-                        <Input
-                          id="role-input"
-                          className="bg-white border border-[#B9E7E6] text-[#0c282d] font-medium"
-                          placeholder="Add a role (e.g. Software Engineer)..."
-                          onKeyPress={(e) => {
-                            if (e.key === 'Enter') {
-                              e.preventDefault();
-                              const input = e.target as HTMLInputElement;
-                              addRole(input.value);
-                              input.value = '';
-                            }
-                          }}
-                        />
-                        <Button type="button" onClick={() => {
-                          const input = document.getElementById('role-input') as HTMLInputElement;
-                          addRole(input.value);
-                          input.value = '';
-                        }} className="bg-[#E2F4F3] border border-[#B9E7E6] text-[#0891b2] hover:bg-[#6FD4E1] hover:text-[#0c282d] font-bold shadow-sm">
-                          <Plus className="w-4 h-4" />
-                        </Button>
-                      </div>
-
-                      <div className="space-y-2 max-h-32 overflow-y-auto pr-2">
-                        {formData.departure.roles.map((role, index) => (
-                          <div key={index} className="flex items-center justify-between bg-[#E2F4F3]/40 border border-[#B9E7E6] rounded-xl p-2.5 shadow-sm">
-                            <div className="flex items-center gap-2">
-                              <input
-                                type="radio"
-                                name="highlightedRole"
-                                checked={formData.departure.highlightedRole === role}
-                                onChange={() => setFormData({ ...formData, departure: { ...formData.departure, highlightedRole: role } })}
-                                className="text-[#0891b2] focus:ring-[#6FD4E1] cursor-pointer"
-                              />
-                              <span className="text-sm text-[#0c282d] font-bold">{role}</span>
-                            </div>
-                            <button type="button" onClick={() => removeRole(index)} className="text-red-500 hover:text-red-700 p-1">
-                              <X className="w-4 h-4" />
-                            </button>
+                    <div className="space-y-2 max-h-32 overflow-y-auto pr-2">
+                      {formData.departure.roles.map((role, index) => (
+                        <div key={index} className="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="radio"
+                              name="highlightedRole"
+                              checked={formData.departure.highlightedRole === role}
+                              onChange={() => setFormData({ ...formData, departure: { ...formData.departure, highlightedRole: role } })}
+                              className="text-[#0891b2] focus:ring-[#0891b2] cursor-pointer"
+                            />
+                            <span className="text-sm text-slate-900 font-medium">{role}</span>
                           </div>
-                        ))}
-                      </div>
-                      {formData.departure.roles.length === 0 && (
-                        <p className="text-xs text-[#527d85] font-medium text-center py-2">Ketik role di atas dan tekan Enter / tombol (+)</p>
-                      )}
+                          <button type="button" onClick={() => removeRole(index)} className="text-red-600 hover:text-red-700 p-1 cursor-pointer" aria-label="Remove role">
+                            <X className="w-4 h-4" strokeWidth={1.5} />
+                          </button>
+                        </div>
+                      ))}
                     </div>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div className="space-y-2">
-                    <Label className="text-[#0c282d] font-bold">Company</Label>
-                    <Input type="text" value={formData.company} onChange={(e) => setFormData({ ...formData, company: e.target.value })} className="bg-white border border-[#B9E7E6] text-[#0c282d] font-medium" placeholder="Tech Solutions Inc." required />
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-[#0c282d] font-bold">Departure Code <span className="text-xs font-normal text-[#527d85]">(Opsional - otomatis dibuat)</span></Label>
-                    <Input type="text" value={formData.departure.code} onChange={(e) => setFormData({ ...formData, departure: { ...formData.departure, code: e.target.value } })} className="bg-white border border-[#B9E7E6] text-[#0c282d] font-medium" placeholder="e.g. FSD, DEV" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-[#0c282d] font-bold">Location</Label>
-                    <Input type="text" value={formData.location} onChange={(e) => setFormData({ ...formData, location: e.target.value })} className="bg-white border border-[#B9E7E6] text-[#0c282d] font-medium" placeholder="Remote / Jakarta" />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <Label className="text-[#0c282d] font-bold">Duration (months)</Label>
-                      {(formData.isActive || formData.arrival.status === 'In Progress') && (!formData.arrival.date || formData.arrival.date === '0001-01-01') && formData.departure.date && (
-                        <span className="text-xs font-semibold text-[#0891b2] bg-[#E2F4F3] border border-[#B9E7E6] px-2 py-0.5 rounded-full flex items-center gap-1 shadow-sm">
-                          ⚡ Otomatis ({formData.duration || 0} bln)
-                        </span>
-                      )}
-                    </div>
-                    <Input
-                      type="number"
-                      step="1"
-                      value={formData.duration}
-                      onChange={(e) => setFormData({ ...formData, duration: e.target.value })}
-                      className="bg-white border border-[#B9E7E6] text-[#0c282d] font-medium"
-                      placeholder="6"
-                      required
-                    />
-                    {(formData.isActive || formData.arrival.status === 'In Progress') && (!formData.arrival.date || formData.arrival.date === '0001-01-01') && (
-                      <p className="text-xs text-[#527d85] font-medium">
-                        Dihitung otomatis dari tanggal mulai ({formData.departure.date || '-'}) sampai saat ini.
-                      </p>
+                    {formData.departure.roles.length === 0 && (
+                      <p className="text-xs text-slate-500 text-center py-2">Type a role above and press Enter or +</p>
                     )}
                   </div>
-                  <div className="flex items-center space-x-2 pt-6">
-                    <Checkbox 
-                      id="isActive" 
-                      checked={formData.isActive}
-                      onCheckedChange={(c) => setFormData({ ...formData, isActive: !!c })}
-                      className="border-[#B9E7E6] data-[state=checked]:bg-[#6FD4E1] data-[state=checked]:text-[#0c282d]"
-                    />
-                    <label
-                      htmlFor="isActive"
-                      className="text-sm font-bold text-[#0c282d] flex items-center gap-2 cursor-pointer"
-                    >
-                      <Star className={`w-4 h-4 ${formData.isActive ? 'text-amber-500 fill-amber-500' : 'text-[#527d85]'}`} />
-                      Currently Active
-                    </label>
-                  </div>
                 </div>
+              </div>
 
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="space-y-2">
-                  <Label className="text-[#0c282d] font-bold">Technologies (comma separated)</Label>
-                  <Input type="text" value={formData.crew?.join(', ') || ''} onChange={(e) => setFormData({ ...formData, crew: e.target.value.split(',').map(t => t.trim()) })} className="bg-white border border-[#B9E7E6] text-[#0c282d] font-medium" placeholder="Next.js, TypeScript, Tailwind CSS" />
+                  <Label>Company</Label>
+                  <Input type="text" value={formData.company} onChange={(e) => setFormData({ ...formData, company: e.target.value })} className="border-slate-200" placeholder="Tech Solutions Inc." required />
                 </div>
-
                 <div className="space-y-2">
-                  <Label className="text-[#0c282d] font-bold">Key Responsibilities</Label>
-                  <div className="flex flex-wrap gap-2 mb-2">
-                    {formData.responsibilities?.map((res, index) => (
-                      <span key={index} className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#E2F4F3] border border-[#B9E7E6] text-[#0c282d] font-semibold text-xs shadow-sm">
-                        {res}
-                        <button type="button" onClick={() => removeResponsibility(index)} className="text-red-500 hover:text-red-700 ml-1"><X className="w-3 h-3" /></button>
+                  <Label>Departure code <span className="text-xs font-normal text-slate-500">(optional)</span></Label>
+                  <Input type="text" value={formData.departure.code} onChange={(e) => setFormData({ ...formData, departure: { ...formData.departure, code: e.target.value } })} className="border-slate-200" placeholder="FSD, DEV" />
+                </div>
+                <div className="space-y-2">
+                  <Label>Location</Label>
+                  <Input type="text" value={formData.location} onChange={(e) => setFormData({ ...formData, location: e.target.value })} className="border-slate-200" placeholder="Remote / Jakarta" />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <Label>Duration (months)</Label>
+                    {(formData.isActive || formData.arrival.status === 'In Progress') && (!formData.arrival.date || formData.arrival.date === '0001-01-01') && formData.departure.date && (
+                      <span className="text-xs font-mono tabular-nums text-[#0e7490] bg-cyan-50 border border-cyan-200 px-2 py-0.5 rounded-md">
+                        Auto ({formData.duration || 0} mo)
                       </span>
-                    ))}
+                    )}
                   </div>
-                  <div className="flex gap-2">
-                    <Input
-                      id="responsibility-input"
-                      className="bg-white border border-[#B9E7E6] text-[#0c282d] font-medium"
-                      placeholder="Add responsibility..."
-                      onKeyPress={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          const input = e.target as HTMLInputElement;
-                          addResponsibility(input.value);
-                          input.value = '';
-                        }
-                      }}
-                    />
-                    <Button type="button" onClick={() => {
-                      const input = document.getElementById('responsibility-input') as HTMLInputElement;
-                      addResponsibility(input.value);
-                      input.value = '';
-                    }} className="bg-[#E2F4F3] border border-[#B9E7E6] text-[#0891b2] hover:bg-[#6FD4E1] hover:text-[#0c282d] font-bold shadow-sm">
-                      <Plus className="w-4 h-4" />
-                    </Button>
-                  </div>
+                  <Input
+                    type="number"
+                    step="1"
+                    value={formData.duration}
+                    onChange={(e) => setFormData({ ...formData, duration: e.target.value })}
+                    className="border-slate-200"
+                    placeholder="6"
+                    required
+                  />
+                  {(formData.isActive || formData.arrival.status === 'In Progress') && (!formData.arrival.date || formData.arrival.date === '0001-01-01') && (
+                    <p className="text-xs text-slate-500">
+                      Calculated automatically from start date ({formData.departure.date || '-'}) to today.
+                    </p>
+                  )}
                 </div>
-
-                <div className="flex justify-end gap-3 pt-4">
-                  <Button type="button" variant="ghost" onClick={resetForm} className="text-[#527d85] hover:text-[#0c282d] hover:bg-[#E2F4F3] font-bold">
-                    Cancel
-                  </Button>
-                  <Button type="submit" disabled={saving} className="bg-[#6FD4E1] hover:bg-[#B9E7E6] text-[#0c282d] font-bold shadow-sm">
-                    {saving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
-                    {editingId ? 'Update' : 'Create'}
-                  </Button>
+                <div className="flex items-center space-x-2 pt-6">
+                  <Checkbox
+                    id="isActive"
+                    checked={formData.isActive}
+                    onCheckedChange={(c) => setFormData({ ...formData, isActive: !!c })}
+                    className="border-slate-300 data-[state=checked]:bg-[#0891b2] data-[state=checked]:text-white"
+                  />
+                  <label
+                    htmlFor="isActive"
+                    className="text-sm font-medium text-slate-900 flex items-center gap-2 cursor-pointer"
+                  >
+                    <Star className={`w-4 h-4 ${formData.isActive ? 'text-amber-500 fill-amber-500' : 'text-slate-400'}`} strokeWidth={1.5} />
+                    Currently active
+                  </label>
                 </div>
-              </form>
-            </CardContent>
-          </Card>
-        </motion.div>
-      )}
+              </div>
 
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-        <div className="bg-white border border-[#B9E7E6] shadow-sm text-[#0c282d] rounded-2xl p-6">
-          <div className="mb-4">
-            <p className="text-[#527d85] font-medium text-sm">Drag and drop to reorder • Click star to mark as currently active</p>
-          </div>
+              <div className="space-y-2">
+                <Label>Technologies (comma separated)</Label>
+                <Input type="text" value={formData.crew?.join(', ') || ''} onChange={(e) => setFormData({ ...formData, crew: e.target.value.split(',').map(t => t.trim()) })} className="border-slate-200" placeholder="Next.js, TypeScript, Tailwind CSS" />
+              </div>
 
-          {filteredFlights.length === 0 ? (
-            <div className="text-center py-12 text-[#527d85] font-medium">
-              No flight entries found. Add your first project!
-            </div>
-          ) : (
-            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-              <SortableContext items={filteredFlights.map((item) => item.id)} strategy={verticalListSortingStrategy}>
-                <div className="space-y-3">
-                  {filteredFlights.map((flight) => (
-                    <SortableFlightItem key={flight.id} flight={flight} onEdit={handleEdit} onDelete={setDeleteId} onToggleActive={handleToggleActive} />
+              <div className="space-y-2">
+                <Label>Key responsibilities</Label>
+                <div className="flex flex-wrap gap-2 mb-2">
+                  {formData.responsibilities?.map((res, index) => (
+                    <span key={index} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-100 border border-slate-200 text-slate-800 text-xs">
+                      {res}
+                      <button type="button" onClick={() => removeResponsibility(index)} className="text-red-600 hover:text-red-700 ml-1 cursor-pointer" aria-label="Remove responsibility"><X className="w-3 h-3" /></button>
+                    </span>
                   ))}
                 </div>
-              </SortableContext>
-            </DndContext>
-          )}
+                <div className="flex gap-2">
+                  <Input
+                    id="responsibility-input"
+                    className="border-slate-200"
+                    placeholder="Add responsibility"
+                    onKeyPress={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        const input = e.target as HTMLInputElement;
+                        addResponsibility(input.value);
+                        input.value = '';
+                      }
+                    }}
+                  />
+                  <Button type="button" variant="outline" onClick={() => {
+                    const input = document.getElementById('responsibility-input') as HTMLInputElement;
+                    addResponsibility(input.value);
+                    input.value = '';
+                  }} className="border-slate-200">
+                    <Plus className="w-4 h-4" strokeWidth={1.5} />
+                  </Button>
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-3 pt-4">
+                <Button type="button" variant="ghost" onClick={resetForm}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={saving} className="bg-[#0891b2] hover:bg-[#0e7490] text-white font-medium">
+                  {saving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" strokeWidth={1.5} />}
+                  {editingId ? 'Update' : 'Create'}
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+      )}
+
+      <div className="bg-white border border-slate-200 text-slate-900 rounded-xl p-6">
+        <div className="mb-4">
+          <p className="text-slate-500 text-xs">Drag and drop to reorder · Click star to mark as currently active</p>
         </div>
-      </motion.div>
+
+        {filteredFlights.length === 0 ? (
+          <div className="text-center py-12 text-slate-500 text-sm">
+            No flight entries found
+          </div>
+        ) : (
+          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+            <SortableContext items={filteredFlights.map((item) => item.id)} strategy={verticalListSortingStrategy}>
+              <div className="space-y-3">
+                {filteredFlights.map((flight) => (
+                  <SortableFlightItem key={flight.id} flight={flight} onEdit={handleEdit} onDelete={setDeleteId} onToggleActive={handleToggleActive} />
+                ))}
+              </div>
+            </SortableContext>
+          </DndContext>
+        )}
+      </div>
 
       <DeleteDialog
         isOpen={!!deleteId}
         onClose={() => setDeleteId(null)}
         onConfirm={handleDelete}
-        title="Delete Flight Entry"
+        title="Delete flight entry"
         description="Are you sure you want to delete this flight entry? This action cannot be undone."
         itemName={flights.find(f => f.id === deleteId)?.projectName || ''}
       />
@@ -762,69 +763,69 @@ function SortableFlightItem({ flight, onEdit, onDelete, onToggleActive }: Sortab
   const getCategoryBadge = (category: string) => {
     switch (category) {
       case 'Development':
-        return 'bg-[#E2F4F3] text-[#0891b2] border border-[#B9E7E6] font-semibold';
+        return 'bg-cyan-50 text-[#0e7490] border border-cyan-200';
       case 'Leadership':
-        return 'bg-purple-50 text-purple-700 border border-purple-200 font-semibold';
+        return 'bg-slate-100 text-slate-700 border border-slate-200';
       case 'Freelance':
-        return 'bg-amber-50 text-amber-800 border border-amber-200 font-semibold';
+        return 'bg-amber-50 text-amber-800 border border-amber-200';
       default:
-        return 'bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold';
+        return 'bg-emerald-50 text-emerald-800 border border-emerald-200';
     }
   };
 
   return (
-    <div ref={setNodeRef} style={style} className="group relative bg-white border border-[#B9E7E6] rounded-2xl p-4 hover:bg-[#E2F4F3]/30 shadow-sm transition-all">
+    <div ref={setNodeRef} style={style} className="bg-white border border-slate-200 rounded-xl p-4 hover:bg-slate-50 transition-colors">
       <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
         <div className="flex items-center gap-3 w-full sm:w-auto">
-          <button {...attributes} {...listeners} className="cursor-grab active:cursor-grabbing text-[#527d85] hover:text-[#0c282d] p-1">
-            <GripVertical className="w-5 h-5" />
+          <button type="button" {...attributes} {...listeners} className="cursor-grab active:cursor-grabbing text-slate-400 hover:text-slate-700 p-1" aria-label="Reorder entry">
+            <GripVertical className="w-4 h-4" strokeWidth={1.5} />
           </button>
-          <button onClick={() => onToggleActive(flight)} className={`transition-all ${flight.isActive ? 'text-amber-500 hover:text-amber-600' : 'text-[#B9E7E6] hover:text-[#527d85]'}`} title={flight.isActive ? 'Currently active' : 'Mark as active'}>
-            <Star className="w-5 h-5" fill={flight.isActive ? 'currentColor' : 'none'} />
+          <button type="button" onClick={() => onToggleActive(flight)} className={`transition-colors cursor-pointer ${flight.isActive ? 'text-amber-500 hover:text-amber-600' : 'text-slate-300 hover:text-slate-500'}`} title={flight.isActive ? 'Currently active' : 'Mark as active'} aria-label="Toggle active status">
+            <Star className="w-4 h-4" fill={flight.isActive ? 'currentColor' : 'none'} strokeWidth={1.5} />
           </button>
         </div>
 
         <div className="flex-1 min-w-0 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 w-full">
           <div className="min-w-0">
-            <div className="flex items-center gap-2 mb-1">
-              <span className="font-bold text-[#0c282d] truncate">{flight.company}</span>
+            <div className="flex items-center gap-2 mb-0.5">
+              <span className="font-medium text-slate-900 truncate">{flight.company}</span>
               {flight.isActive && (
-                <span className="px-2 py-0.5 rounded-full text-[10px] uppercase font-bold tracking-wider bg-amber-100 border border-amber-300 text-amber-800">
+                <span className="px-2 py-0.5 rounded-md text-xs font-mono bg-amber-50 border border-amber-200 text-amber-800">
                   Active
                 </span>
               )}
             </div>
-            <p className="text-sm text-[#527d85] font-medium truncate">{flight.projectName}</p>
+            <p className="text-xs text-slate-500 truncate">{flight.projectName}</p>
           </div>
-          
+
           <div className="min-w-0">
-            <div className="text-xs text-[#527d85] font-semibold mb-1">Role</div>
-            <p className="text-sm text-[#0c282d] font-bold truncate">{flight.departure.highlightedRole}</p>
+            <div className="text-xs text-slate-500 mb-0.5">Role</div>
+            <p className="text-sm text-slate-900 font-medium truncate">{flight.departure.highlightedRole}</p>
           </div>
-          
+
           <div className="min-w-0">
-            <div className="text-xs text-[#527d85] font-semibold mb-1">Duration</div>
-            <p className="text-sm text-[#0c282d] font-bold">
-              {getDisplayDuration(flight)} mos
+            <div className="text-xs text-slate-500 mb-0.5">Duration</div>
+            <p className="text-sm text-slate-900 font-mono tabular-nums">
+              {getDisplayDuration(flight)} mo
               {(flight.isActive || flight.arrival?.status === 'In Progress') && (!flight.arrival?.date || flight.arrival?.date === '0001-01-01') && (
-                <span className="ml-1 text-[11px] text-[#0891b2] font-semibold">(Aktif)</span>
+                <span className="ml-1 text-xs text-[#0891b2]">(Active)</span>
               )}
             </p>
           </div>
-          
+
           <div className="min-w-0">
-            <div className="text-xs text-[#527d85] font-semibold mb-1">Category</div>
-            <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs ${getCategoryBadge(flight.category)}`}>
+            <div className="text-xs text-slate-500 mb-0.5">Category</div>
+            <span className={`inline-block px-2 py-0.5 rounded-md text-xs font-mono ${getCategoryBadge(flight.category)}`}>
               {flight.category}
             </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto justify-end mt-4 sm:mt-0">
-          <Button variant="ghost" size="sm" onClick={() => onEdit(flight)} className="text-[#0891b2] hover:bg-[#E2F4F3] hover:text-[#0c282d] font-bold">
+        <div className="flex items-center gap-1 w-full sm:w-auto justify-end mt-2 sm:mt-0">
+          <Button variant="ghost" size="sm" onClick={() => onEdit(flight)} className="text-[#0891b2] hover:bg-slate-100 hover:text-slate-900">
             Edit
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => onDelete(flight.id)} className="text-red-600 hover:bg-red-50 hover:text-red-700 font-bold">
+          <Button variant="ghost" size="sm" onClick={() => onDelete(flight.id)} className="text-red-600 hover:bg-red-50 hover:text-red-700">
             Delete
           </Button>
         </div>

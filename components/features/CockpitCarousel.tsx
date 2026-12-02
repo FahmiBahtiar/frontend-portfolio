@@ -33,90 +33,54 @@ export const CockpitCarousel = memo(function CockpitCarousel({ items, currentInd
   }, []);
 
   return (
-    <div className="relative w-full h-[40vh] min-h-[300px] max-h-[600px] xl:max-h-[700px] flex items-center justify-center px-4 md:px-8 shrink-0">
-      {/* Crosshair Overlay */}
-      <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
-        <div className="relative w-full h-full max-w-[1600px]">
-          {/* Center crosshair */}
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
-            <div className="relative w-16 h-16">
-              {/* Horizontal line */}
-              <div className="absolute top-1/2 left-0 right-0 h-px bg-cyan-400/30" />
-              {/* Vertical line */}
-              <div className="absolute left-1/2 top-0 bottom-0 w-px bg-cyan-400/30" />
-              {/* Center dot */}
-              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-2 h-2 rounded-full border border-cyan-400/50" />
-            </div>
-          </div>
-
-          {/* Corner markers */}
-          <div className="absolute top-4 left-4 w-12 h-12 border-l-2 border-t-2 border-cyan-400/20" />
-          <div className="absolute top-4 right-4 w-12 h-12 border-r-2 border-t-2 border-cyan-400/20" />
-          <div className="absolute bottom-4 left-4 w-12 h-12 border-l-2 border-b-2 border-cyan-400/20" />
-          <div className="absolute bottom-4 right-4 w-12 h-12 border-r-2 border-b-2 border-cyan-400/20" />
-        </div>
-      </div>
-
+    <div className="relative w-full h-[30vh] min-h-[200px] max-h-[480px] xl:max-h-[560px] flex items-center justify-center px-4 md:px-8 shrink-0">
       {/* Carousel Container */}
       <div className="relative w-full max-w-[1600px] h-full flex items-center justify-center">
         {items.map((item, itemIndex) => {
           const position = itemIndex - currentIndex;
-          const wrappedPosition = 
+          const wrappedPosition =
             position > items.length / 2 ? position - items.length :
             position < -items.length / 2 ? position + items.length :
             position;
-          
+
           const isCenter = wrappedPosition === 0;
           const isAdjacent = Math.abs(wrappedPosition) === 1;
           const isFar = Math.abs(wrappedPosition) === 2;
-          // On mobile, only show center and adjacent cards
-          const isVisible = isMobile 
-            ? Math.abs(wrappedPosition) <= 1 
+          const isVisible = isMobile
+            ? Math.abs(wrappedPosition) <= 1
             : Math.abs(wrappedPosition) <= 2;
 
-          // Calculate responsive offsets based on viewport
-          const baseOffset = Math.min(viewportWidth * 0.18, 340); // Max 340px or 18% of viewport
-          const mobileOffset = Math.min(viewportWidth * 0.1, 160); // Max 160px or 10% of viewport
-          const adjacentOffset = Math.min(viewportWidth * 0.15, 280); // Max 280px or 15% of viewport
-          const farOffset = Math.min(viewportWidth * 0.16, 300); // Max 300px or 16% of viewport
+          const baseOffset = Math.min(viewportWidth * 0.18, 340);
+          const mobileOffset = Math.min(viewportWidth * 0.1, 160);
+          const adjacentOffset = Math.min(viewportWidth * 0.15, 280);
+          const farOffset = Math.min(viewportWidth * 0.16, 300);
 
           let xOffset = wrappedPosition * baseOffset;
           let scale = 1;
           let zIndex = 10;
           let opacity = 1;
           let rotateY = 0;
-          let blur = 0;
-          let brightness = 1;
 
           if (isCenter) {
             scale = 1;
             zIndex = 30;
             xOffset = 0;
-            blur = 0;
-            brightness = 1;
           } else if (isAdjacent) {
-            // Mobile: smaller offset and more blur
-            scale = isMobile ? 0.75 : 0.82;
+            scale = isMobile ? 0.78 : 0.84;
             zIndex = 20;
-            rotateY = wrappedPosition * 6;
+            rotateY = wrappedPosition * 5;
             xOffset = isMobile ? wrappedPosition * mobileOffset : wrappedPosition * adjacentOffset;
-            blur = isMobile ? 4 : 2;
-            brightness = 1;
-            opacity = isMobile ? 0.7 : 0.85;
+            opacity = isMobile ? 0.55 : 0.75;
           } else if (isFar) {
-            scale = 0.78;
+            scale = 0.74;
             zIndex = 10;
-            opacity = 0.65;
-            rotateY = wrappedPosition * 8;
+            opacity = 0.45;
+            rotateY = wrappedPosition * 7;
             xOffset = wrappedPosition * farOffset;
-            blur = 4;
-            brightness = 1;
           } else {
             scale = 0.4;
             opacity = 0;
             zIndex = 0;
-            blur = 8;
-            brightness = 1;
           }
 
           if (!isVisible) {
@@ -136,78 +100,40 @@ export const CockpitCarousel = memo(function CockpitCarousel({ items, currentInd
                 rotateY,
               }}
               transition={{
-                type: 'spring',
-                stiffness: 300,
-                damping: 30,
-                mass: 0.8,
-                restDelta: 0.001,
-                restSpeed: 0.001,
+                duration: 0.35,
+                ease: [0.22, 1, 0.36, 1],
               }}
               style={{
                 perspective: '1000px',
                 transformStyle: 'preserve-3d',
               }}
             >
-              <motion.div
-                className="relative overflow-hidden"
-                style={{
-                  transformStyle: 'preserve-3d',
-                  filter: `blur(${blur}px) brightness(${brightness})`,
-                  willChange: 'filter',
-                }}
-                animate={{
-                  filter: `blur(${blur}px) brightness(${brightness})`,
-                }}
-                transition={{
-                  duration: 0.3,
-                  ease: [0.25, 0.1, 0.25, 1],
-                }}
-              >
-                {/* Image Frame */}
+              <div className="relative overflow-hidden rounded-xl">
                 <div className={`relative ${
                   isCenter
-                    ? 'w-[50vw] max-w-[540px] aspect-video'
-                    : 'w-[40vw] max-w-[400px] aspect-video'
+                    ? 'w-[38vw] max-w-[480px] aspect-video'
+                    : 'w-[30vw] max-w-[340px] aspect-video'
                 }`}>
-                  {/* Cockpit Window Frame */}
-                  <div className={`absolute inset-0 pointer-events-none z-10 ${
-                    isCenter 
-                      ? 'border-2 border-[#6FD4E1] shadow-xl shadow-[#6FD4E1]/20' 
-                      : 'border border-[#B9E7E6]'
-                  } rounded-lg`}>
-                    {/* Corner reinforcements */}
-                    <div className="absolute top-0 left-0 w-3 h-3 border-l-2 border-t-2 border-[#6FD4E1]" />
-                    <div className="absolute top-0 right-0 w-3 h-3 border-r-2 border-t-2 border-[#6FD4E1]" />
-                    <div className="absolute bottom-0 left-0 w-3 h-3 border-l-2 border-b-2 border-[#6FD4E1]" />
-                    <div className="absolute bottom-0 right-0 w-3 h-3 border-r-2 border-b-2 border-[#6FD4E1]" />
-                  </div>
+                  <div className={`absolute inset-0 pointer-events-none z-10 rounded-xl ${
+                    isCenter
+                      ? 'border border-[#0c282d]/20 shadow-lg'
+                      : 'border border-[#0c282d]/10'
+                  }`} />
 
-                  {/* Image */}
                   <Image
                     src={item.image}
                     alt={`Mission photo ${itemIndex + 1}`}
                     fill
                     sizes="(max-width: 768px) 240px, (max-width: 1024px) 400px, 580px"
-                    className="object-cover rounded-lg shadow-xl"
+                    className="object-cover rounded-xl"
                     priority={isCenter}
                     quality={isCenter ? 90 : 75}
                   />
                 </div>
-              </motion.div>
+              </div>
             </motion.div>
           );
         })}
-      </div>
-
-      {/* Grid overlay */}
-      <div className="absolute inset-0 pointer-events-none opacity-10">
-        <div className="absolute inset-0" style={{
-          backgroundImage: `
-            linear-gradient(rgba(6, 182, 212, 0.1) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(6, 182, 212, 0.1) 1px, transparent 1px)
-          `,
-          backgroundSize: '50px 50px'
-        }} />
       </div>
     </div>
   );

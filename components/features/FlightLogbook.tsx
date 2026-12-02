@@ -1,28 +1,25 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import useSWR from 'swr';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { useIsMobile } from '@/components/ui/use-mobile';
 import {
   Plane,
   MapPin,
   Clock,
-  Gauge,
   Calendar,
   Award,
   ChevronRight,
   ChevronDown,
-  CloudSun,
   TrendingUp,
   Star,
   Search,
   Filter,
   X,
-  Briefcase,
-  Users,
   Zap,
   Grid3X3,
   List,
@@ -68,7 +65,35 @@ export function FlightLogbook() {
   const [showFilters, setShowFilters] = useState(false);
   const [listItemsToShow, setListItemsToShow] = useState(3); // Show 3 items initially in list view
   const [showMore, setShowMore] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
+  const isMobile = useIsMobile();
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+
+  const openEntry = useCallback((entry: FlightEntry) => {
+    if (typeof document !== 'undefined') {
+      previousFocusRef.current = document.activeElement as HTMLElement | null;
+    }
+    setSelectedEntry(entry);
+  }, []);
+
+  const closeEntry = useCallback(() => {
+    setSelectedEntry(null);
+  }, []);
+
+  useEffect(() => {
+    if (!selectedEntry) {
+      previousFocusRef.current?.focus();
+      previousFocusRef.current = null;
+      return;
+    }
+    closeBtnRef.current?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelectedEntry(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedEntry]);
+
   const fetcher = async (url: string): Promise<FlightEntry[]> => {
     const res = await fetch(url);
     if (!res.ok) throw new Error('Failed to fetch data');
@@ -84,57 +109,9 @@ export function FlightLogbook() {
 
   const error = fetchError ? 'Failed to load flight data' : null;
 
-  // Reset list items to show when filters change
-  useEffect(() => {
+  const resetPagination = () => {
     setListItemsToShow(3);
     setShowMore(false);
-  }, [activeTab, searchQuery, selectedTech]);
-
-  useEffect(() => {
-    const checkMobile = () => {
-      setIsMobile(window.innerWidth < 768);
-    };
-
-    checkMobile();
-    window.addEventListener('resize', checkMobile);
-
-    return () => window.removeEventListener('resize', checkMobile);
-  }, []);
-
-  const getColorClasses = (color: string) => {
-    const colors: { [key: string]: { main: string; glow: string; border: string; bg: string } } = {
-      purple: {
-        main: '#B9E7E6',
-        glow: 'transparent',
-        border: 'border-[#6FD4E1]/30',
-        bg: 'bg-[#E2F4F3]/60'
-      },
-      orange: {
-        main: '#E2F4F3',
-        glow: 'transparent',
-        border: 'border-[#6FD4E1]/30',
-        bg: 'bg-[#E2F4F3]/60'
-      },
-      cyan: {
-        main: '#6FD4E1',
-        glow: 'transparent',
-        border: 'border-[#6FD4E1]/30',
-        bg: 'bg-[#E2F4F3]/60'
-      },
-      green: {
-        main: '#6FD4E1',
-        glow: 'transparent',
-        border: 'border-[#6FD4E1]/30',
-        bg: 'bg-[#E2F4F3]/60'
-      },
-      blue: {
-        main: '#B9E7E6',
-        glow: 'transparent',
-        border: 'border-[#6FD4E1]/30',
-        bg: 'bg-[#E2F4F3]/60'
-      }
-    };
-    return colors[color] || colors.cyan;
   };
 
   // Get all unique technologies
@@ -183,24 +160,22 @@ export function FlightLogbook() {
   const tabs = [
     {
       id: 'all' as const,
-      label: 'All Experience',
+      label: 'All experience',
       icon: Grid3X3,
       count: flightEntries.length,
-      color: 'cyan'
     },
     {
       id: 'active' as const,
-      label: 'Active Roles',
+      label: 'Active roles',
       icon: Zap,
       count: flightEntries.filter(e => e.isActive).length,
-      color: 'green'
     }
   ];
 
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <div className="text-[#527d85] font-mono font-medium">Loading flight log...</div>
+        <div className="text-[#476f77] text-sm font-mono">Loading flight log</div>
       </div>
     );
   }
@@ -208,7 +183,7 @@ export function FlightLogbook() {
   if (error) {
     return (
       <div className="flex items-center justify-center py-12">
-        <div className="text-red-500 font-mono">{error}</div>
+        <div className="text-red-700 text-sm font-mono">{error}</div>
       </div>
     );
   }
@@ -216,7 +191,7 @@ export function FlightLogbook() {
   if (flightEntries.length === 0) {
     return (
       <div className="flex items-center justify-center py-12">
-        <div className="text-[#527d85] font-mono font-medium">No flight entries found</div>
+        <div className="text-[#476f77] text-sm font-mono">No flight entries found</div>
       </div>
     );
   }
@@ -225,7 +200,6 @@ export function FlightLogbook() {
     <div className="space-y-6">
       {/* Header with Controls */}
       <div className="flex flex-col gap-4">
-        {/* Tabs and Controls in one row on desktop, stacked on mobile */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           {/* Tabs */}
           <div className="flex flex-wrap gap-2">
@@ -234,98 +208,106 @@ export function FlightLogbook() {
               const isActive = activeTab === tab.id;
 
               return (
-                <motion.button
+                <button
                   key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center gap-2 px-3.5 md:px-4 py-2 rounded-xl border transition-all ${
+                  type="button"
+                  onClick={() => {
+                    setActiveTab(tab.id);
+                    resetPagination();
+                  }}
+                  className={`flex items-center gap-2 h-9 px-3.5 rounded-lg border text-sm font-medium transition-colors duration-150 cursor-pointer ${
                     isActive
-                      ? 'bg-[#6FD4E1] border-[#6FD4E1] text-[#0c282d] font-bold shadow-sm'
-                      : 'bg-white/80 border-[#B9E7E6] text-[#2d5f68] hover:text-[#0c282d] hover:border-[#6FD4E1]'
+                      ? 'bg-[#0c282d] border-[#0c282d] text-white'
+                      : 'bg-white border-[#0c282d]/12 text-[#2d5f68] hover:text-[#0c282d] hover:border-[#0891b2]/40'
                   }`}
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
                 >
-                  <Icon className="w-4 h-4 flex-shrink-0" />
-                  <span className="text-xs md:text-sm whitespace-nowrap">{tab.label}</span>
-                  <span className={`px-2 py-0.5 rounded-full text-xs font-mono font-bold ${
-                    isActive 
-                      ? 'bg-white text-[#0c282d]'
-                      : 'bg-[#E2F4F3] text-[#0c282d]'
+                  <Icon className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                  <span className="whitespace-nowrap">{tab.label}</span>
+                  <span className={`px-1.5 py-0.5 rounded text-xs font-mono tabular-nums ${
+                    isActive
+                      ? 'bg-white/15 text-white'
+                      : 'bg-[#F7FBFB] text-[#476f77]'
                   }`}>
                     {tab.count}
                   </span>
-                </motion.button>
+                </button>
               );
             })}
           </div>
 
-          {/* Controls - In one row */}
-          <div className="flex items-center gap-3 flex-shrink-0">
-            {/* Search */}
-            <div className="flex items-center gap-2 px-3 py-2 bg-white border border-[#B9E7E6] rounded-xl hover:border-[#6FD4E1] focus-within:border-[#6FD4E1] shadow-sm transition-all w-full md:w-auto md:min-w-[200px]">
-            <Search className="w-4 h-4 text-[#527d85] flex-shrink-0" />
-            <input
-              type="text"
-              placeholder="Search..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="bg-transparent border-none outline-none text-[#0c282d] text-sm placeholder:text-[#527d85] w-full"
-            />
-            {searchQuery && (
+          {/* Controls */}
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-2 h-9 px-3 bg-white border border-[#0c282d]/15 rounded-lg focus-within:border-[#0891b2] transition-colors w-full md:w-56">
+              <Search className="w-4 h-4 text-[#476f77] shrink-0" strokeWidth={1.5} />
+              <input
+                type="text"
+                placeholder="Search"
+                aria-label="Search experiences"
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  resetPagination();
+                }}
+                className="bg-transparent border-none outline-none text-[#0c282d] text-sm placeholder:text-[#476f77] w-full"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    resetPagination();
+                  }}
+                  aria-label="Clear search"
+                  className="text-[#476f77] hover:text-[#0c282d] transition-colors shrink-0 cursor-pointer"
+                >
+                  <X className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowFilters(!showFilters)}
+              aria-label="Toggle filters"
+              aria-pressed={showFilters}
+              className={`h-9 w-9 flex items-center justify-center rounded-lg border transition-colors duration-150 shrink-0 cursor-pointer ${
+                showFilters
+                  ? 'bg-[#0c282d] border-[#0c282d] text-white'
+                  : 'bg-white border-[#0c282d]/15 text-[#2d5f68] hover:text-[#0c282d] hover:border-[#0891b2]/40'
+              }`}
+            >
+              <Filter className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
+            </button>
+
+            <div className="flex rounded-lg border border-[#0c282d]/15 bg-white shrink-0 p-0.5">
               <button
-                onClick={() => setSearchQuery('')}
-                aria-label="Hapus pencarian"
-                className="text-[#527d85] hover:text-[#0c282d] transition-colors flex-shrink-0"
+                type="button"
+                onClick={() => setViewMode('grid')}
+                aria-label="Grid view"
+                aria-pressed={viewMode === 'grid'}
+                className={`h-8 w-8 flex items-center justify-center rounded-md transition-colors duration-150 cursor-pointer ${
+                  viewMode === 'grid'
+                    ? 'bg-[#0c282d] text-white'
+                    : 'text-[#476f77] hover:text-[#0c282d]'
+                }`}
               >
-                <X className="w-4 h-4" aria-hidden="true" />
+                <Grid3X3 className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
               </button>
-            )}
+              <button
+                type="button"
+                onClick={() => setViewMode('list')}
+                aria-label="List view"
+                aria-pressed={viewMode === 'list'}
+                className={`h-8 w-8 flex items-center justify-center rounded-md transition-colors duration-150 cursor-pointer ${
+                  viewMode === 'list'
+                    ? 'bg-[#0c282d] text-white'
+                    : 'text-[#476f77] hover:text-[#0c282d]'
+                }`}
+              >
+                <List className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
+              </button>
+            </div>
           </div>
-
-          {/* Filters Toggle */}
-          <motion.button
-            onClick={() => setShowFilters(!showFilters)}
-            aria-label="Tampilkan filter"
-            aria-pressed={showFilters}
-            className={`p-2 rounded-xl border transition-all flex-shrink-0 ${
-              showFilters
-                ? 'bg-[#6FD4E1] border-[#6FD4E1] text-[#0c282d] font-bold shadow-sm'
-                : 'bg-white border-[#B9E7E6] text-[#2d5f68] hover:text-[#0c282d] hover:border-[#6FD4E1]'
-            }`}
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-          >
-            <Filter className="w-4 h-4" aria-hidden="true" />
-          </motion.button>
-
-          {/* View Mode Toggle */}
-          <div className="flex rounded-xl border border-[#B9E7E6] bg-white flex-shrink-0 p-0.5 shadow-sm">
-            <button
-              onClick={() => setViewMode('grid')}
-              aria-label="Tampilan grid"
-              aria-pressed={viewMode === 'grid'}
-              className={`p-2 rounded-lg transition-all ${
-                viewMode === 'grid'
-                  ? 'bg-[#6FD4E1] text-[#0c282d] font-bold shadow-sm'
-                  : 'text-[#527d85] hover:text-[#0c282d]'
-              }`}
-            >
-              <Grid3X3 className="w-4 h-4" aria-hidden="true" />
-            </button>
-            <button
-              onClick={() => setViewMode('list')}
-              aria-label="Tampilan daftar"
-              aria-pressed={viewMode === 'list'}
-              className={`p-2 rounded-lg transition-all ${
-                viewMode === 'list'
-                  ? 'bg-[#6FD4E1] text-[#0c282d] font-bold shadow-sm'
-                  : 'text-[#527d85] hover:text-[#0c282d]'
-              }`}
-            >
-              <List className="w-4 h-4" aria-hidden="true" />
-            </button>
-          </div>
-        </div>
         </div>
       </div>
 
@@ -333,36 +315,40 @@ export function FlightLogbook() {
       <AnimatePresence>
         {showFilters && (
           <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            className="overflow-hidden"
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
           >
-            <div className="p-4 rounded-xl bg-white border border-[#B9E7E6] shadow-sm">
-              <div className="flex items-center justify-between mb-4">
-                <h4 className="text-[#0c282d] font-bold">Filters</h4>
+            <div className="p-4 rounded-xl bg-white border border-[#0c282d]/10 shadow-xs">
+              <div className="flex items-center justify-between mb-3">
+                <h4 className="text-[#0c282d] text-sm font-medium">Filters</h4>
                 <button
+                  type="button"
                   onClick={() => {
                     setSelectedTech('');
                     setShowFilters(false);
                   }}
-                  aria-label="Tutup filter"
-                  className="text-[#527d85] hover:text-[#0c282d] p-1"
+                  aria-label="Close filters"
+                  className="text-[#476f77] hover:text-[#0c282d] p-1 cursor-pointer"
                 >
-                  <X className="w-4 h-4" aria-hidden="true" />
+                  <X className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
                 </button>
               </div>
 
-              {/* Technology Filter */}
               <div>
-                <label className="block text-[#527d85] font-bold text-sm mb-2">Technology</label>
+                <label className="block text-[#476f77] text-xs font-mono mb-2">Technology</label>
                 <div className="flex flex-wrap gap-2">
                   <button
-                    onClick={() => setSelectedTech('')}
-                    className={`px-3 py-1 rounded-lg text-sm transition-all ${
+                    type="button"
+                    onClick={() => {
+                      setSelectedTech('');
+                      resetPagination();
+                    }}
+                    className={`px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                       selectedTech === ''
-                        ? 'bg-[#6FD4E1] border border-[#6FD4E1] text-[#0c282d] font-bold shadow-sm'
-                        : 'bg-[#E2F4F3]/50 border border-[#B9E7E6] text-[#0c282d] hover:border-[#6FD4E1]'
+                        ? 'bg-[#0c282d] text-white'
+                        : 'bg-[#F7FBFB] border border-[#0c282d]/10 text-[#0c282d] hover:border-[#0891b2]/40'
                     }`}
                   >
                     All
@@ -370,11 +356,15 @@ export function FlightLogbook() {
                   {allTechnologies.map((tech) => (
                     <button
                       key={tech}
-                      onClick={() => setSelectedTech(tech)}
-                      className={`px-3 py-1 rounded-lg text-sm font-mono transition-all ${
+                      type="button"
+                      onClick={() => {
+                        setSelectedTech(tech);
+                        resetPagination();
+                      }}
+                      className={`px-3 py-1 rounded-md text-xs font-mono transition-colors cursor-pointer ${
                         selectedTech === tech
-                          ? 'bg-[#6FD4E1] border border-[#6FD4E1] text-[#0c282d] font-bold shadow-sm'
-                          : 'bg-[#E2F4F3]/50 border border-[#B9E7E6] text-[#0c282d] hover:border-[#6FD4E1]'
+                          ? 'bg-[#0c282d] text-white'
+                          : 'bg-[#F7FBFB] border border-[#0c282d]/10 text-[#0c282d] hover:border-[#0891b2]/40'
                       }`}
                     >
                       {tech}
@@ -388,12 +378,12 @@ export function FlightLogbook() {
       </AnimatePresence>
 
       {/* Results Count */}
-      <div className="text-[#2d5f68] font-medium text-sm">
+      <div className="text-[#476f77] text-xs font-mono tabular-nums">
         Showing {filteredEntries.length} of {flightEntries.length} experiences
         {(searchQuery || selectedTech) && (
-          <span className="ml-2 font-semibold text-[#0c282d]">
-            {searchQuery && `• Search: "${searchQuery}"`}
-            {selectedTech && `• Tech: ${selectedTech}`}
+          <span className="ml-2 text-[#0c282d]">
+            {searchQuery && `· Search: "${searchQuery}"`}
+            {selectedTech && `· Tech: ${selectedTech}`}
           </span>
         )}
       </div>
@@ -408,11 +398,11 @@ export function FlightLogbook() {
             exit={{ opacity: 0 }}
             className="text-center py-12"
           >
-            <div className="w-16 h-16 rounded-full bg-[#E2F4F3] flex items-center justify-center mx-auto mb-4 border border-[#B9E7E6]">
-              <Search className="w-8 h-8 text-[#0891b2]" />
+            <div className="w-12 h-12 rounded-xl bg-white flex items-center justify-center mx-auto mb-3 border border-[#0c282d]/10">
+              <Search className="w-5 h-5 text-[#0891b2]" strokeWidth={1.5} />
             </div>
-            <p className="text-[#0c282d] font-semibold mb-2">No experiences found</p>
-            <p className="text-[#527d85] text-sm">Try adjusting your filters or search terms</p>
+            <p className="text-[#0c282d] font-medium mb-1">No experiences found</p>
+            <p className="text-[#476f77] text-sm">Try adjusting your filters or search terms</p>
           </motion.div>
         ) : (
           <motion.div
@@ -420,268 +410,262 @@ export function FlightLogbook() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
             className={
               viewMode === 'grid'
                 ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4'
                 : 'space-y-4'
             }
           >
-            {/* Grid View - Show limited items */}
-            {viewMode === 'grid' && displayedEntries.map((entry, index) => {
-              const colors = getColorClasses(entry.color);
-
-              return (
-                <motion.div
-                  key={entry.id}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: index * 0.05 }}
-                  onClick={() => setSelectedEntry(entry)}
-                >
-                  <Card className="group cursor-pointer bg-white/95 border border-[#B9E7E6] hover:border-[#6FD4E1] hover:shadow-md transition-all overflow-hidden h-full shadow-sm">
-                    <CardContent className="p-5">
-                      {/* Grid Card Content */}
-                  <div className="flex items-start gap-3 mb-3">
-                    <div
-                      className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0"
-                      style={{
-                        background: '#E2F4F3',
-                        border: '1px solid #B9E7E6'
-                      }}
-                    >
-                      <Plane className="w-5 h-5 text-[#0891b2]" />
+            {/* Grid View */}
+            {viewMode === 'grid' && displayedEntries.map((entry, index) => (
+              <motion.div
+                key={entry.id}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{
+                  duration: 0.3,
+                  delay: Math.min(index, 5) * 0.05,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+              >
+                <Card className="bg-white border border-[#0c282d]/10 hover:border-[#0891b2]/40 hover:-translate-y-0.5 transition-[transform,border-color] duration-150 overflow-hidden h-full shadow-xs">
+                  <button
+                    type="button"
+                    onClick={() => openEntry(entry)}
+                    aria-label={`View details for ${entry.company} — ${entry.departure.highlightedRole}`}
+                    className="w-full h-full text-left cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0891b2]"
+                  >
+                  <CardContent className="p-5">
+                    <div className="flex items-start gap-3 mb-3">
+                      <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 bg-[#E2F4F3] border border-[#0c282d]/10">
+                        <Plane className="w-4 h-4 text-[#0891b2]" strokeWidth={1.5} aria-hidden="true" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <h4 className="text-[#0c282d] font-medium text-sm truncate">{entry.company}</h4>
+                        <p className="text-[#0e7490] text-xs font-medium truncate">{entry.departure.highlightedRole}</p>
+                        <p className="text-[#476f77] text-xs truncate">{entry.projectName}</p>
+                      </div>
                     </div>
-                    <div className="flex-1 min-w-0">
-                      <h4 className="text-[#0c282d] font-bold text-sm truncate">{entry.company}</h4>
-                      <p className="text-[#0891b2] text-xs font-semibold truncate">{entry.departure.highlightedRole}</p>
-                      <p className="text-[#2d5f68] text-xs truncate">{entry.projectName}</p>
+
+                    <div className="grid grid-cols-2 gap-2 mb-3 text-xs">
+                      <div className="flex items-center gap-1.5">
+                        <Clock className="w-3.5 h-3.5 text-[#476f77]" strokeWidth={1.5} />
+                        <span className="text-[#2d5f68] font-mono tabular-nums">{getDisplayDuration(entry)} mo</span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <MapPin className="w-3.5 h-3.5 text-[#476f77]" strokeWidth={1.5} />
+                        <span className="text-[#2d5f68] truncate">{entry.location}</span>
+                      </div>
                     </div>
-                  </div>
 
-                  <div className="grid grid-cols-2 gap-2 mb-3 text-xs">
-                    <div className="flex items-center gap-1">
-                      <Clock className="w-3 h-3 text-[#527d85]" />
-                      <span className="text-[#2d5f68] font-medium">{getDisplayDuration(entry)} mo</span>
+                    <div className="flex items-center justify-between mb-3">
+                      <span className="text-[#476f77] text-xs">{entry.arrival.status}</span>
+                      {entry.isActive && (
+                        <span className="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-mono shrink-0">
+                          Active
+                        </span>
+                      )}
                     </div>
-                    <div className="flex items-center gap-1">
-                      <MapPin className="w-3 h-3 text-[#527d85]" />
-                      <span className="text-[#2d5f68] font-medium truncate">{entry.location}</span>
+
+                    <div className="flex flex-wrap gap-1.5">
+                      {entry.crew.slice(0, 4).map((tech, idx) => (
+                        <span
+                          key={idx}
+                          className="px-2 py-0.5 rounded-md text-xs font-mono bg-[#F7FBFB] border border-[#0c282d]/10 text-[#2d5f68] max-w-full truncate"
+                        >
+                          {tech}
+                        </span>
+                      ))}
+                      {entry.crew.length > 4 && (
+                        <span className="text-[#476f77] text-xs font-mono tabular-nums self-center">+{entry.crew.length - 4}</span>
+                      )}
                     </div>
-                  </div>
-
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="text-[#527d85] text-xs">{entry.arrival.status}</span>
-                    {entry.isActive && (
-                      <span className="px-2 py-0.5 rounded-full bg-[#E2F4F3] border border-[#6FD4E1] text-[#0891b2] text-xs font-semibold flex-shrink-0">
-                        Active
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="flex flex-wrap gap-1">
-                    {entry.crew.slice(0, 4).map((tech, idx) => (
-                      <span
-                        key={idx}
-                        className="px-2 py-0.5 rounded text-xs font-mono bg-[#E2F4F3] border border-[#B9E7E6] text-[#0c282d] font-medium"
-                      >
-                        {tech}
-                      </span>
-                    ))}
-                    {entry.crew.length > 4 && (
-                      <span className="text-[#527d85] text-xs">+{entry.crew.length - 4}</span>
-                    )}
-                  </div>
-
-                    </CardContent>
-                  </Card>
-                </motion.div>
-              );
-            })}
+                  </CardContent>
+                  </button>
+                </Card>
+              </motion.div>
+            ))}
 
             {/* Show More Button for Grid View */}
             {viewMode === 'grid' && filteredEntries.length > (isMobile ? 3 : 6) && (
-              <div className="col-span-1 md:col-span-2 lg:col-span-3 col-span-full flex justify-center pt-6 pb-2 w-full">
+              <div className="col-span-1 md:col-span-2 lg:col-span-3 col-span-full flex justify-center pt-4 w-full">
                 <Button
                   onClick={() => setShowMore(!showMore)}
                   variant="outline"
-                  className="bg-white hover:bg-[#E2F4F3] border border-[#B9E7E6] hover:border-[#6FD4E1] text-[#0c282d] font-mono uppercase tracking-wider text-xs md:text-sm px-6 py-2.5 rounded-xl shadow-sm hover:shadow transition-all group flex items-center gap-2 cursor-pointer"
+                  className="font-mono text-xs"
                 >
                   {showMore ? (
                     <>
-                      <ChevronUp className="w-4 h-4 text-[#0891b2] transition-transform group-hover:-translate-y-0.5" />
-                      <span>Show Less</span>
+                      <ChevronUp className="w-4 h-4 mr-1.5 text-[#0891b2]" strokeWidth={1.5} />
+                      <span>Show less</span>
                     </>
                   ) : (
                     <>
-                      <ChevronDown className="w-4 h-4 text-[#0891b2] transition-transform group-hover:translate-y-0.5" />
-                      <span>Show {filteredEntries.length - (isMobile ? 3 : 6)} More Experiences</span>
+                      <ChevronDown className="w-4 h-4 mr-1.5 text-[#0891b2]" strokeWidth={1.5} />
+                      <span className="tabular-nums">
+                        {(() => {
+                          const remaining = filteredEntries.length - (isMobile ? 3 : 6);
+                          return `Show ${remaining} more ${remaining === 1 ? 'experience' : 'experiences'}`;
+                        })()}
+                      </span>
                     </>
                   )}
                 </Button>
               </div>
             )}
 
-            {/* List View - Show limited items with Show More */}
+            {/* List View */}
             {viewMode === 'list' && (
               <>
-                {filteredEntries.slice(0, listItemsToShow).map((entry, index) => {
-                  const colors = getColorClasses(entry.color);
-
-                  return (
-                    <Card 
-                      key={entry.id || index}
-                      className="group cursor-pointer bg-white/95 border border-[#B9E7E6] hover:border-[#6FD4E1] hover:shadow-md transition-all overflow-hidden shadow-sm"
-                      onClick={() => setSelectedEntry(entry)}
+                {filteredEntries.slice(0, listItemsToShow).map((entry, index) => (
+                  <motion.div
+                    key={entry.id || index}
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{
+                      duration: 0.3,
+                      delay: Math.min(index, 5) * 0.05,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                  >
+                  <Card
+                    className="bg-white border border-[#0c282d]/10 hover:border-[#0891b2]/40 hover:-translate-y-0.5 transition-[transform,border-color] duration-150 overflow-hidden shadow-xs"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => openEntry(entry)}
+                      aria-label={`View details for ${entry.company} — ${entry.departure.highlightedRole}`}
+                      className="w-full text-left cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0891b2]"
                     >
-                      {/* List Card Content */}
-                      <div
-                        className="px-4 md:px-6 py-4 border-b border-[#B9E7E6] cursor-pointer bg-white"
-                      >
-                        <div className="flex items-start justify-between gap-4">
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-3 mb-2">
-                              <div
-                                className="w-10 h-10 rounded-xl flex items-center justify-center border border-[#B9E7E6] bg-[#E2F4F3]"
-                              >
-                                <Plane className="w-5 h-5 text-[#0891b2]" />
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <h4 className="text-[#0c282d] font-bold text-lg truncate">{entry.company}</h4>
-                                <div className="flex items-center gap-2">
-                                  <p className="text-[#2d5f68] text-sm truncate">{entry.projectName}</p>
-                                  {entry.isActive && (
-                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-[#E2F4F3] border border-[#6FD4E1] text-[#0891b2] font-semibold flex-shrink-0">
-                                      <Star className="w-3 h-3 fill-[#0891b2]" />
-                                      Active
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
+                    <div className="px-5 py-4 border-b border-[#0c282d]/10 bg-white">
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-3 mb-2">
+                            <div className="w-9 h-9 rounded-lg flex items-center justify-center border border-[#0c282d]/10 bg-[#E2F4F3] shrink-0">
+                              <Plane className="w-4 h-4 text-[#0891b2]" strokeWidth={1.5} />
                             </div>
-
-                            <div className="flex items-center gap-2 text-sm">
-                              <div className="flex-1 min-w-0">
-                                <div className="flex items-center gap-2">
-                                  <MapPin className="w-3.5 h-3.5 text-[#0891b2] flex-shrink-0" />
-                                  <span className="text-[#0c282d] font-mono truncate">{entry.departure.code}</span>
-                                  <span className="text-[#527d85] text-xs truncate">{entry.departure.highlightedRole}</span>
-                                </div>
-                              </div>
-
-                              <motion.div
-                                animate={{ x: [0, 5, 0] }}
-                                transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-                              >
-                                <ChevronRight className="w-4 h-4" style={{ color: colors.main }} />
-                              </motion.div>
-
-                              <div className="flex-1 min-w-0">
-                                <div className="flex items-center gap-2 justify-end">
-                                  <span className="text-[#527d85] text-xs truncate">{entry.arrival.status}</span>
-                                  <span className="text-[#0c282d] font-mono truncate">{entry.departure.code}</span>
-                                  <MapPin className="w-3.5 h-3.5 text-[#0891b2] flex-shrink-0" />
-                                </div>
+                            <div className="flex-1 min-w-0">
+                              <h4 className="text-[#0c282d] font-medium text-base truncate">{entry.company}</h4>
+                              <div className="flex items-center gap-2">
+                                <p className="text-[#476f77] text-sm truncate">{entry.projectName}</p>
+                                {entry.isActive && (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs bg-emerald-50 border border-emerald-200 text-emerald-700 font-mono shrink-0">
+                                    Active
+                                  </span>
+                                )}
                               </div>
                             </div>
                           </div>
 
-                          <div className="flex-shrink-0">
-                            <div
-                              className="px-3 py-2 rounded-xl border border-[#B9E7E6] bg-[#E2F4F3]/60 text-center"
-                            >
-                              <div className="text-xs text-[#527d85] uppercase tracking-wider mb-1">Duration</div>
-                              <div className="font-mono font-bold text-[#0891b2]">
-                                {getDisplayDuration(entry)} mo
-                              </div>
+                          <div className="flex items-center gap-2 text-xs">
+                            <div className="flex-1 min-w-0 flex items-center gap-2">
+                              <MapPin className="w-3.5 h-3.5 text-[#0891b2] shrink-0" strokeWidth={1.5} />
+                              <span className="text-[#0c282d] font-mono truncate">{entry.departure.code}</span>
+                              <span className="text-[#476f77] truncate">{entry.departure.highlightedRole}</span>
+                            </div>
+
+                            <ChevronRight className="w-4 h-4 text-[#0891b2] shrink-0" strokeWidth={1.5} />
+
+                            <div className="flex-1 min-w-0 flex items-center gap-2 justify-end">
+                              <span className="text-[#476f77] truncate">{entry.arrival.status}</span>
+                              <span className="text-[#0c282d] font-mono truncate">{entry.arrival.code}</span>
+                              <MapPin className="w-3.5 h-3.5 text-[#0891b2] shrink-0" strokeWidth={1.5} />
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="shrink-0">
+                          <div className="px-3 py-2 rounded-lg border border-[#0c282d]/10 bg-[#F7FBFB] text-center">
+                            <div className="text-xs text-[#476f77] font-mono mb-0.5">Duration</div>
+                            <div className="font-mono font-medium tabular-nums text-sm text-[#0e7490]">
+                              {getDisplayDuration(entry)} mo
                             </div>
                           </div>
                         </div>
                       </div>
+                    </div>
 
-                      <div className="p-4 md:p-6">
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-                          <div className="flex items-center gap-2 text-sm">
-                            <Calendar className="w-3.5 h-3.5 text-[#0891b2] flex-shrink-0" />
-                            <div className="min-w-0">
-                              <div className="text-[#527d85] text-xs">Start Date</div>
-                              <div className="text-[#0c282d] text-xs font-mono font-medium truncate">
-                                {entry.departure.date ? new Date(entry.departure.date).toLocaleDateString('en-US', {
-                                  month: 'short',
-                                  year: 'numeric'
-                                }) : 'N/A'}
-                              </div>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center gap-2 text-sm">
-                            <Calendar className="w-3.5 h-3.5 text-[#0891b2] flex-shrink-0" />
-                            <div className="min-w-0">
-                              <div className="text-[#527d85] text-xs">End Date</div>
-                              <div className="text-[#0c282d] text-xs font-mono font-medium truncate">
-                                {getDisplayEndDate(entry.arrival, entry.isActive)}
-                              </div>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center gap-2 text-sm">
-                            <Award className="w-3.5 h-3.5 text-[#0891b2] flex-shrink-0" />
-                            <div className="min-w-0">
-                              <div className="text-[#527d85] text-xs">Status</div>
-                              <div className="text-[#0c282d] text-xs font-mono font-medium truncate">{entry.arrival.status}</div>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center gap-2 text-sm">
-                            <MapPin className="w-3.5 h-3.5 text-[#0891b2] flex-shrink-0" />
-                            <div className="min-w-0">
-                              <div className="text-[#527d85] text-xs">Location</div>
-                              <div className="text-[#0c282d] text-xs font-mono font-medium truncate">{entry.location}</div>
+                    <div className="p-5">
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+                        <div className="flex items-center gap-2 text-xs">
+                          <Calendar className="w-3.5 h-3.5 text-[#0891b2] shrink-0" strokeWidth={1.5} />
+                          <div className="min-w-0">
+                            <div className="text-[#476f77]">Start date</div>
+                            <div className="text-[#0c282d] font-mono tabular-nums truncate">
+                              {entry.departure.date ? new Date(entry.departure.date).toLocaleDateString('en-US', {
+                                month: 'short',
+                                year: 'numeric'
+                              }) : 'N/A'}
                             </div>
                           </div>
                         </div>
 
-                        <div className="flex flex-wrap gap-2">
-                          {entry.crew.slice(0, 6).map((member, idx) => (
-                            <motion.span
-                              key={idx}
-                              initial={{ scale: 0 }}
-                              animate={{ scale: 1 }}
-                              transition={{ delay: idx * 0.05 }}
-                              className="px-3 py-1.5 rounded-lg border text-xs font-mono bg-[#E2F4F3] border-[#B9E7E6] text-[#0c282d] font-medium"
-                            >
-                              {member}
-                            </motion.span>
-                          ))}
-                          {entry.crew.length > 6 && (
-                            <span className="text-[#527d85] text-xs self-center">+{entry.crew.length - 6} more</span>
-                          )}
+                        <div className="flex items-center gap-2 text-xs">
+                          <Calendar className="w-3.5 h-3.5 text-[#0891b2] shrink-0" strokeWidth={1.5} />
+                          <div className="min-w-0">
+                            <div className="text-[#476f77]">End date</div>
+                            <div className="text-[#0c282d] font-mono tabular-nums truncate">
+                              {getDisplayEndDate(entry.arrival, entry.isActive)}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 text-xs">
+                          <Award className="w-3.5 h-3.5 text-[#0891b2] shrink-0" strokeWidth={1.5} />
+                          <div className="min-w-0">
+                            <div className="text-[#476f77]">Status</div>
+                            <div className="text-[#0c282d] font-mono truncate">{entry.arrival.status}</div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 text-xs">
+                          <MapPin className="w-3.5 h-3.5 text-[#0891b2] shrink-0" strokeWidth={1.5} />
+                          <div className="min-w-0">
+                            <div className="text-[#476f77]">Location</div>
+                            <div className="text-[#0c282d] font-mono truncate">{entry.location}</div>
+                          </div>
                         </div>
                       </div>
 
-                    </Card>
-                  );
-                })}
+                      <div className="flex flex-wrap gap-1.5">
+                        {entry.crew.slice(0, 6).map((member, idx) => (
+                          <span
+                            key={idx}
+                            className="px-2.5 py-1 rounded-md border text-xs font-mono bg-[#F7FBFB] border-[#0c282d]/10 text-[#2d5f68]"
+                          >
+                            {member}
+                          </span>
+                        ))}
+                        {entry.crew.length > 6 && (
+                          <span className="text-[#476f77] text-xs font-mono tabular-nums self-center">+{entry.crew.length - 6} more</span>
+                        )}
+                      </div>
+                    </div>
+                    </button>
+                  </Card>
+                  </motion.div>
+                ))}
 
-                {/* Show More/Less Button for List View */}
                 {filteredEntries.length > 3 && viewMode === 'list' && (
-                  <div className="flex justify-center pt-6 pb-2 w-full">
+                  <div className="flex justify-center pt-4 w-full">
                     {listItemsToShow < filteredEntries.length ? (
                       <Button
                         onClick={() => setListItemsToShow(prev => Math.min(prev + 3, filteredEntries.length))}
                         variant="outline"
-                        className="bg-white hover:bg-[#E2F4F3] border border-[#B9E7E6] hover:border-[#6FD4E1] text-[#0c282d] font-mono uppercase tracking-wider text-xs md:text-sm px-6 py-2.5 rounded-xl shadow-sm hover:shadow transition-all group flex items-center gap-2 cursor-pointer"
+                        className="font-mono text-xs"
                       >
-                        <ChevronDown className="w-4 h-4 text-[#0891b2] transition-transform group-hover:translate-y-0.5" />
-                        <span>Show More ({filteredEntries.length - listItemsToShow} remaining)</span>
+                        <ChevronDown className="w-4 h-4 mr-1.5 text-[#0891b2]" strokeWidth={1.5} />
+                        <span className="tabular-nums">Show more ({filteredEntries.length - listItemsToShow} remaining)</span>
                       </Button>
                     ) : (
                       <Button
                         onClick={() => setListItemsToShow(3)}
                         variant="outline"
-                        className="bg-white hover:bg-[#E2F4F3] border border-[#B9E7E6] hover:border-[#6FD4E1] text-[#0c282d] font-mono uppercase tracking-wider text-xs md:text-sm px-6 py-2.5 rounded-xl shadow-sm hover:shadow transition-all group flex items-center gap-2 cursor-pointer"
+                        className="font-mono text-xs"
                       >
-                        <ChevronUp className="w-4 h-4 text-[#0891b2] transition-transform group-hover:-translate-y-0.5" />
-                        <span>Show Less</span>
+                        <ChevronUp className="w-4 h-4 mr-1.5 text-[#0891b2]" strokeWidth={1.5} />
+                        <span>Show less</span>
                       </Button>
                     )}
                   </div>
@@ -697,82 +681,77 @@ export function FlightLogbook() {
         <AnimatePresence>
           {selectedEntry && (
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="flight-detail-title"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
+              transition={{ duration: 0.18 }}
               className="fixed inset-0 z-[100] flex items-center justify-center p-4 pointer-events-none"
             >
-              {/* Backdrop */}
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="absolute inset-0 bg-black/50 backdrop-blur-sm pointer-events-auto"
-                onClick={() => setSelectedEntry(null)}
+                className="absolute inset-0 bg-[#0c282d]/40 backdrop-blur-xs pointer-events-auto"
+                onClick={closeEntry}
               />
 
-              {/* Modal */}
               <motion.div
-                initial={{ scale: 0.9, opacity: 0 }}
+                initial={{ scale: 0.97, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
-                exit={{ scale: 0.9, opacity: 0 }}
-                className="relative max-w-4xl w-full max-h-[90vh] overflow-y-auto bg-white/98 backdrop-blur-xl border border-[#B9E7E6] rounded-2xl pointer-events-auto shadow-2xl"
+                exit={{ scale: 0.97, opacity: 0 }}
+                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                className="relative max-w-3xl w-full max-h-[90vh] overflow-y-auto bg-white border border-[#0c282d]/15 rounded-2xl pointer-events-auto shadow-xl"
                 onClick={(e) => e.stopPropagation()}
               >
                 {selectedEntry && (
                   <div className="p-6">
                     {(() => {
                       const entry = selectedEntry;
-                      const colors = getColorClasses(entry.color);
 
                       return (
                         <>
-                          {/* Header */}
                           <div className="flex items-start justify-between mb-6">
                             <div className="flex items-start gap-4">
-                              <div
-                                className="w-12 h-12 rounded-xl flex items-center justify-center border"
-                                style={{
-                                  background: '#E2F4F3',
-                                  borderColor: '#B9E7E6'
-                                }}
-                              >
-                                <Plane className="w-6 h-6 text-[#0891b2]" />
+                              <div className="w-11 h-11 rounded-xl flex items-center justify-center border border-[#0c282d]/10 bg-[#E2F4F3] shrink-0">
+                                <Plane className="w-5 h-5 text-[#0891b2]" strokeWidth={1.5} aria-hidden="true" />
                               </div>
                               <div>
-                                <h3 className="text-[#0c282d] text-xl font-bold">{entry.company}</h3>
-                                <p className="text-[#0891b2] font-semibold">{entry.departure.highlightedRole}</p>
-                                <p className="text-[#2d5f68] text-sm">{entry.projectName}</p>
+                                <h3 id="flight-detail-title" className="text-[#0c282d] text-xl font-medium">{entry.company}</h3>
+                                <p className="text-[#0e7490] text-sm font-medium">{entry.departure.highlightedRole}</p>
+                                <p className="text-[#476f77] text-sm">{entry.projectName}</p>
                               </div>
                             </div>
                             <button
-                              onClick={() => setSelectedEntry(null)}
-                              aria-label="Tutup detail"
-                              className="text-[#527d85] hover:text-[#0c282d] p-2"
+                              ref={closeBtnRef}
+                              type="button"
+                              onClick={closeEntry}
+                              aria-label="Close details"
+                              className="w-10 h-10 rounded-lg border border-[#0c282d]/10 hover:bg-[#F7FBFB] text-[#476f77] hover:text-[#0c282d] flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0891b2]"
                             >
-                              <span aria-hidden="true" className="text-xl">✕</span>
+                              <X className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
                             </button>
                           </div>
 
-                          {/* Full Details */}
                           <div className="space-y-6">
-                            {/* Quick Info */}
-                            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                              <div className="p-3 rounded-lg bg-[#E2F4F3]/50 border border-[#B9E7E6]">
-                                <div className="text-[#527d85] text-xs uppercase tracking-wider mb-1 font-bold">Duration</div>
-                                <div className="text-[#0c282d] font-mono font-bold">{getDisplayDuration(entry)} months</div>
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                              <div className="p-3 rounded-xl bg-[#F7FBFB] border border-[#0c282d]/10">
+                                <div className="text-[#476f77] text-xs font-mono mb-1">Duration</div>
+                                <div className="text-[#0c282d] font-mono font-medium tabular-nums">{getDisplayDuration(entry)} mo</div>
                               </div>
-                              <div className="p-3 rounded-lg bg-[#E2F4F3]/50 border border-[#B9E7E6]">
-                                <div className="text-[#527d85] text-xs uppercase tracking-wider mb-1 font-bold">Status</div>
-                                <div className="text-[#0c282d] font-bold">{entry.arrival.status}</div>
+                              <div className="p-3 rounded-xl bg-[#F7FBFB] border border-[#0c282d]/10">
+                                <div className="text-[#476f77] text-xs font-mono mb-1">Status</div>
+                                <div className="text-[#0c282d] font-medium text-sm">{entry.arrival.status}</div>
                               </div>
-                              <div className="p-3 rounded-lg bg-[#E2F4F3]/50 border border-[#B9E7E6]">
-                                <div className="text-[#527d85] text-xs uppercase tracking-wider mb-1 font-bold">Location</div>
-                                <div className="text-[#0c282d] font-bold">{entry.location}</div>
+                              <div className="p-3 rounded-xl bg-[#F7FBFB] border border-[#0c282d]/10">
+                                <div className="text-[#476f77] text-xs font-mono mb-1">Location</div>
+                                <div className="text-[#0c282d] font-medium text-sm">{entry.location}</div>
                               </div>
-                              <div className="p-3 rounded-lg bg-[#E2F4F3]/50 border border-[#B9E7E6]">
-                                <div className="text-[#527d85] text-xs uppercase tracking-wider mb-1 font-bold">Start Date</div>
-                                <div className="text-[#0c282d] font-mono font-bold">
+                              <div className="p-3 rounded-xl bg-[#F7FBFB] border border-[#0c282d]/10">
+                                <div className="text-[#476f77] text-xs font-mono mb-1">Start date</div>
+                                <div className="text-[#0c282d] font-mono font-medium tabular-nums text-sm">
                                   {entry.departure.date ? new Date(entry.departure.date).toLocaleDateString('en-US', {
                                     month: 'short',
                                     year: 'numeric'
@@ -781,17 +760,15 @@ export function FlightLogbook() {
                               </div>
                             </div>
 
-                            {/* Technologies */}
                             <div>
-                              <h4 className="text-[#0c282d] font-bold mb-3 flex items-center gap-2">
-                                <div className="w-1 h-4 rounded-full bg-[#6FD4E1]" />
-                                Technologies Used
+                              <h4 className="text-[#0c282d] text-sm font-medium mb-3">
+                                Technologies used
                               </h4>
                               <div className="flex flex-wrap gap-2">
                                 {entry.crew.map((tech, idx) => (
                                   <span
                                     key={idx}
-                                    className="px-3 py-1.5 rounded-lg border text-sm font-mono bg-[#E2F4F3] border-[#B9E7E6] text-[#0c282d] font-bold"
+                                    className="px-3 py-1 rounded-md border text-xs font-mono bg-[#F7FBFB] border-[#0c282d]/10 text-[#0c282d]"
                                   >
                                     {tech}
                                   </span>
@@ -799,42 +776,36 @@ export function FlightLogbook() {
                               </div>
                             </div>
 
-                            {/* Roles */}
                             {entry.departure.roles && entry.departure.roles.length > 0 && (
                               <div>
-                                <h4 className="text-[#0c282d] font-bold mb-3 flex items-center gap-2">
-                                  <div className="w-1 h-4 rounded-full bg-[#6FD4E1]" />
-                                  Roles & Responsibilities
+                                <h4 className="text-[#0c282d] text-sm font-medium mb-3">
+                                  Roles & responsibilities
                                 </h4>
-                                <div className="space-y-3">
+                                <div className="space-y-2">
                                   {entry.departure.roles.map((role, idx) => (
-                                    <div key={idx} className="flex items-start gap-3">
-                                      <div
-                                        className="w-2 h-2 rounded-full mt-2 flex-shrink-0 bg-[#0891b2]"
-                                      />
-                                      <div className="flex-1">
-                                        <span className={`font-semibold ${role === entry.departure.highlightedRole ? 'text-[#0c282d]' : 'text-[#2d5f68]'}`}>
-                                          {role === entry.departure.highlightedRole && '★ '}
-                                          {role}
-                                        </span>
-                                      </div>
+                                    <div key={idx} className="flex items-center gap-2.5">
+                                      <span className="w-1.5 h-1.5 rounded-full bg-[#0891b2] shrink-0" />
+                                      <span className={`text-sm ${role === entry.departure.highlightedRole ? 'text-[#0c282d] font-medium' : 'text-[#2d5f68]'}`}>
+                                        {role}
+                                      </span>
+                                      {role === entry.departure.highlightedRole && (
+                                        <Star className="w-3.5 h-3.5 text-[#0891b2]" strokeWidth={1.5} />
+                                      )}
                                     </div>
                                   ))}
                                 </div>
                               </div>
                             )}
 
-                            {/* Responsibilities */}
                             {entry.responsibilities && entry.responsibilities.length > 0 && (
                               <div>
-                                <h4 className="text-[#0c282d] font-bold mb-3 flex items-center gap-2">
-                                  <div className="w-1 h-4 rounded-full bg-[#6FD4E1]" />
-                                  Key Achievements
+                                <h4 className="text-[#0c282d] text-sm font-medium mb-3">
+                                  Key achievements
                                 </h4>
                                 <ul className="space-y-2">
                                   {entry.responsibilities.map((responsibility, idx) => (
-                                    <li key={idx} className="flex items-start gap-2 text-white/80">
-                                      <Award className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ color: colors.main }} />
+                                    <li key={idx} className="flex items-start gap-2.5 text-sm text-[#2d5f68]">
+                                      <Award className="w-4 h-4 shrink-0 mt-0.5 text-[#0891b2]" strokeWidth={1.5} />
                                       <span>{responsibility}</span>
                                     </li>
                                   ))}
@@ -854,45 +825,40 @@ export function FlightLogbook() {
       , document.body)}
 
       {/* Career Summary */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.5 }}
-        className="mt-8 p-6 rounded-2xl bg-white/95 border border-[#B9E7E6] shadow-sm"
-      >
-        <div className="flex items-center gap-3 mb-4">
-          <TrendingUp className="w-5 h-5 text-[#0891b2]" />
-          <h4 className="text-[#0c282d] font-bold text-lg">Career Summary</h4>
+      <div className="mt-8 p-6 rounded-2xl bg-white border border-[#0c282d]/10 shadow-xs">
+        <div className="flex items-center gap-2.5 mb-4">
+          <TrendingUp className="w-4 h-4 text-[#0891b2]" strokeWidth={1.5} />
+          <h4 className="text-[#0c282d] font-medium text-base">Career summary</h4>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div className="p-4 rounded-xl bg-[#E2F4F3]/50 border border-[#B9E7E6]">
-            <div className="text-3xl text-[#0c282d] mb-1 font-mono font-bold">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="p-4 rounded-xl bg-[#F7FBFB] border border-[#0c282d]/10">
+            <div className="text-2xl text-[#0c282d] mb-1 font-mono font-medium tabular-nums">
               {flightEntries.reduce((sum, entry) => sum + parseInt(getDisplayDuration(entry) || '0', 10), 0)}+
             </div>
-            <div className="text-xs text-[#527d85] uppercase tracking-wider font-mono font-bold">Total Months</div>
+            <div className="text-xs text-[#476f77] font-mono">Total months</div>
           </div>
 
-          <div className="p-4 rounded-xl bg-[#E2F4F3]/50 border border-[#B9E7E6]">
-            <div className="text-3xl text-[#0c282d] mb-1 font-mono font-bold">{flightEntries.length}</div>
-            <div className="text-xs text-[#527d85] uppercase tracking-wider font-mono font-bold">Total Roles</div>
+          <div className="p-4 rounded-xl bg-[#F7FBFB] border border-[#0c282d]/10">
+            <div className="text-2xl text-[#0c282d] mb-1 font-mono font-medium tabular-nums">{flightEntries.length}</div>
+            <div className="text-xs text-[#476f77] font-mono">Total roles</div>
           </div>
 
-          <div className="p-4 rounded-xl bg-[#E2F4F3]/50 border border-[#B9E7E6]">
-            <div className="text-3xl text-[#0c282d] mb-1 font-mono font-bold">
+          <div className="p-4 rounded-xl bg-[#F7FBFB] border border-[#0c282d]/10">
+            <div className="text-2xl text-[#0c282d] mb-1 font-mono font-medium tabular-nums">
               {flightEntries.reduce((sum, entry) => sum + entry.crew.length, 0)}
             </div>
-            <div className="text-xs text-[#527d85] uppercase tracking-wider font-mono font-bold">Tech Mastered</div>
+            <div className="text-xs text-[#476f77] font-mono">Tech mastered</div>
           </div>
 
-          <div className="p-4 rounded-xl bg-[#E2F4F3]/50 border border-[#B9E7E6]">
-            <div className="text-3xl text-[#0c282d] mb-1 font-mono font-bold">
+          <div className="p-4 rounded-xl bg-[#F7FBFB] border border-[#0c282d]/10">
+            <div className="text-2xl text-[#0c282d] mb-1 font-mono font-medium tabular-nums">
               {flightEntries.filter(e => e.isActive).length}
             </div>
-            <div className="text-xs text-[#527d85] uppercase tracking-wider font-mono font-bold">Active Roles</div>
+            <div className="text-xs text-[#476f77] font-mono">Active roles</div>
           </div>
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 }
