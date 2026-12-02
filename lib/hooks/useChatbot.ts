@@ -14,8 +14,8 @@ export interface ChatMessage {
 const STORAGE_SESSION_KEY = 'blimbing_chat_session_id';
 const MAX_SESSION_MESSAGES = 20;
 
-export function useChatbot() {
-  const [isOpen, setIsOpen] = useState(false);
+export function useChatbot(initialOpen = false) {
+  const [isOpen, setIsOpen] = useState(initialOpen);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isLoading, setIsLoading] = useState(false);

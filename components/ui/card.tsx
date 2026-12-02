@@ -7,7 +7,7 @@ function Card({ className, ref, ...props }: React.HTMLAttributes<HTMLDivElement>
     <div
       ref={ref}
       className={cn(
-        "rounded-xl border border-[#B9E7E6] bg-white text-[#0c282d] shadow-sm",
+        "rounded-xl border border-[#0c282d]/10 bg-white text-[#0c282d] shadow-xs",
         className
       )}
       {...props}
@@ -29,7 +29,7 @@ function CardTitle({ className, ref, ...props }: React.HTMLAttributes<HTMLHeadin
   return (
     <h3
       ref={ref}
-      className={cn("text-2xl font-semibold leading-none tracking-tight", className)}
+      className={cn("text-lg font-medium leading-snug tracking-tight", className)}
       {...props}
     />
   )

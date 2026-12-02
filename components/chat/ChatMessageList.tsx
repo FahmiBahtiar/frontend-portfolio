@@ -1,11 +1,9 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
-import { motion } from 'motion/react';
-import { User } from 'lucide-react';
+import { User, Bot, Loader2 } from 'lucide-react';
 import type { ChatMessage } from '@/lib/hooks/useChatbot';
 import { MarkdownRenderer } from './MarkdownRenderer';
-import { AnimatedRobot } from './AnimatedRobot';
 
 interface ChatMessageListProps {
   messages: ChatMessage[];
@@ -15,7 +13,6 @@ interface ChatMessageListProps {
 export function ChatMessageList({ messages, isLoading }: ChatMessageListProps) {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
-  // Directly set container scrollTop to avoid window scroll-chaining and browser animation conflicts
   useEffect(() => {
     const el = scrollContainerRef.current;
     if (el) {
@@ -31,22 +28,19 @@ export function ChatMessageList({ messages, isLoading }: ChatMessageListProps) {
   return (
     <div
       ref={scrollContainerRef}
-      className="flex-1 overflow-y-auto p-4 space-y-3.5 scrollbar-thin scrollbar-thumb-[#6FD4E1]/40 overscroll-contain"
+      className="flex-1 overflow-y-auto p-4 space-y-3.5 bg-[#F7FBFB] overscroll-contain"
     >
       {activeMessages.length === 0 && !isWaitingForFirstChunk ? (
         <div className="h-full flex flex-col items-center justify-center text-center p-6 space-y-3">
-          <div className="w-14 h-14 rounded-2xl bg-[#6FD4E1]/20 flex items-center justify-center text-[#0c282d] shadow-sm">
-            <AnimatedRobot size={36} />
+          <div className="w-11 h-11 rounded-xl bg-[#E2F4F3] border border-[#0c282d]/10 flex items-center justify-center text-[#0891b2]">
+            <Bot className="w-5 h-5" strokeWidth={1.5} />
           </div>
           <div>
-            <h4 className="font-semibold text-[#0c282d] text-sm flex items-center justify-center gap-1.5">
+            <h4 className="font-medium text-[#0c282d] text-sm">
               Mochi
-              <span className="text-[10px] font-normal text-[#2d5a63] bg-[#B9E7E6]/60 px-2 py-0.5 rounded-full border border-[#6FD4E1]/30">
-                asisten pribadi fahmi
-              </span>
             </h4>
-            <p className="text-xs text-[#2d5a63] mt-1.5 max-w-[240px] leading-relaxed">
-              Hai! Aku Mochi, asisten pribadi Fahmi. Ada yang ingin kamu tanyakan seputar profil, proyek, atau keahlian Fahmi?
+            <p className="text-xs text-[#2d5f68] mt-1.5 max-w-[240px] leading-relaxed">
+              Halo, saya Mochi, asisten portofolio Fahmi. Tanyakan seputar profil, proyek, atau keahlian.
             </p>
           </div>
           <div className="flex flex-wrap gap-1.5 justify-center mt-2 max-w-[280px]">
@@ -57,7 +51,7 @@ export function ChatMessageList({ messages, isLoading }: ChatMessageListProps) {
             ].map((suggestion, idx) => (
               <span
                 key={idx}
-                className="text-[11px] bg-white/70 text-[#0c282d] border border-[#B9E7E6] px-2.5 py-1 rounded-full cursor-default select-none shadow-xs"
+                className="text-xs bg-white text-[#0c282d] border border-[#0c282d]/10 px-2.5 py-1 rounded-md select-none"
               >
                 {suggestion}
               </span>
@@ -73,20 +67,24 @@ export function ChatMessageList({ messages, isLoading }: ChatMessageListProps) {
               className={`flex items-start gap-2.5 ${isUser ? 'flex-row-reverse' : 'flex-row'}`}
             >
               <div
-                className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 mt-0.5 text-xs font-medium shadow-xs ${
+                className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
                   isUser
                     ? 'bg-[#0c282d] text-white'
-                    : 'bg-[#0c282d] text-[#6FD4E1] border border-[#6FD4E1]/40'
+                    : 'bg-[#E2F4F3] text-[#0891b2] border border-[#0c282d]/10'
                 }`}
               >
-                {isUser ? <User className="w-3.5 h-3.5" /> : <AnimatedRobot size={20} glow={false} />}
+                {isUser ? (
+                  <User className="w-3.5 h-3.5" strokeWidth={1.5} />
+                ) : (
+                  <Bot className="w-3.5 h-3.5" strokeWidth={1.5} />
+                )}
               </div>
 
               <div
-                className={`max-w-[85%] px-3.5 py-2.5 rounded-2xl text-xs leading-relaxed shadow-xs ${
+                className={`max-w-[85%] px-3.5 py-2.5 rounded-xl text-xs leading-relaxed ${
                   isUser
-                    ? 'bg-[#0c282d] text-white rounded-tr-none'
-                    : 'bg-white/95 text-[#0c282d] border border-[#B9E7E6] rounded-tl-none backdrop-blur-xs'
+                    ? 'bg-[#0c282d] text-white rounded-tr-xs'
+                    : 'bg-white text-[#0c282d] border border-[#0c282d]/10 rounded-tl-xs'
                 }`}
               >
                 {isUser ? (
@@ -102,19 +100,12 @@ export function ChatMessageList({ messages, isLoading }: ChatMessageListProps) {
 
       {isWaitingForFirstChunk && (
         <div className="flex items-start gap-2.5">
-          <div className="w-7 h-7 rounded-full bg-[#0c282d] text-[#6FD4E1] border border-[#6FD4E1]/40 flex items-center justify-center shrink-0 mt-0.5 shadow-xs">
-            <AnimatedRobot size={20} glow={false} />
+          <div className="w-7 h-7 rounded-lg bg-[#E2F4F3] text-[#0891b2] border border-[#0c282d]/10 flex items-center justify-center shrink-0 mt-0.5">
+            <Bot className="w-3.5 h-3.5" strokeWidth={1.5} />
           </div>
-          <div className="bg-white/90 border border-[#B9E7E6] px-3.5 py-2.5 rounded-2xl rounded-tl-none flex items-center gap-1.5 shadow-xs">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#6FD4E1] animate-bounce" />
-            <span
-              className="w-1.5 h-1.5 rounded-full bg-[#6FD4E1] animate-bounce"
-              style={{ animationDelay: '0.2s' }}
-            />
-            <span
-              className="w-1.5 h-1.5 rounded-full bg-[#6FD4E1] animate-bounce"
-              style={{ animationDelay: '0.4s' }}
-            />
+          <div className="bg-white border border-[#0c282d]/10 px-3.5 py-2.5 rounded-xl rounded-tl-xs flex items-center gap-2 text-xs text-[#476f77]">
+            <Loader2 className="w-3.5 h-3.5 animate-spin text-[#0891b2]" />
+            <span>Mengetik</span>
           </div>
         </div>
       )}

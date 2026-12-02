@@ -66,13 +66,7 @@ export function JourneyScrollStory({
         style={{ top: cometTop }}
         className="pointer-events-none absolute left-5 md:left-1/2 z-20 -translate-x-1/2 -translate-y-1/2"
       >
-        <span
-          className="block h-3.5 w-3.5 rounded-full bg-[#0891b2]"
-          style={{
-            boxShadow:
-              '0 0 10px 3px rgba(8,145,178,0.5), 0 0 24px 6px rgba(111,212,225,0.4)',
-          }}
-        />
+        <span className="block h-3 w-3 rounded-full bg-[#0891b2] ring-4 ring-white shadow-xs" />
       </motion.div>
 
       <div className="space-y-20 md:space-y-32">
@@ -115,40 +109,35 @@ function Milestone({
       <span className="absolute top-2 left-5 z-10 -translate-x-1/2 md:left-1/2">
         <motion.span
           aria-hidden
-          animate={{ scale: shown ? 1 : 0.72, opacity: shown ? 1 : 0.6 }}
-          transition={{ type: 'spring', stiffness: 260, damping: 20 }}
-          className="block h-4 w-4 rounded-full border-2 border-white"
-          style={{
-            background: w.color,
-            boxShadow: shown
-              ? `0 0 0 4px ${w.color}33, 0 0 18px 4px ${w.color}66`
-              : `0 0 0 3px ${w.color}22`,
-          }}
+          animate={{ scale: shown ? 1 : 0.8, opacity: shown ? 1 : 0.6 }}
+          transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+          className="block h-3.5 w-3.5 rounded-full border-2 border-white shadow-xs"
+          style={{ background: w.color }}
         />
       </span>
 
       {/* Milestone card / scene */}
       <motion.div
-        initial={reduce ? false : { opacity: 0, y: 28, x: isLeft ? 16 : -16 }}
-        animate={{ opacity: shown ? 1 : 0.4, y: shown ? 0 : 10, x: 0 }}
-        transition={{ type: 'spring', stiffness: 120, damping: 20, mass: 0.6 }}
+        initial={reduce ? false : { opacity: 0, y: 16 }}
+        animate={{ opacity: shown ? 1 : 0.45, y: shown ? 0 : 8 }}
+        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
         className={`flex flex-col ${
           isLeft
             ? 'md:col-start-1 md:items-end md:text-right'
             : 'md:col-start-2 md:items-start md:text-left'
         }`}
       >
-        {/* Ghost index — editorial accent */}
+        {/* Ghost index */}
         <span
-          className="select-none text-6xl font-black leading-none md:text-7xl"
-          style={{ color: w.color, opacity: 0.12 }}
+          className="select-none text-5xl font-medium tabular-nums leading-none md:text-6xl"
+          style={{ color: w.color, opacity: 0.16 }}
         >
           {num}
         </span>
 
         <div className="mt-3 flex items-center gap-2">
           <span
-            className="rounded-md px-2.5 py-1 font-mono text-[11px] uppercase tracking-widest font-bold"
+            className="rounded-md px-2.5 py-0.5 font-mono text-xs font-medium"
             style={{
               color: w.color,
               background: `${w.color}14`,
@@ -157,25 +146,25 @@ function Milestone({
           >
             {w.badge}
           </span>
-          <span className="font-mono text-xs text-[#527d85] font-medium">{w.period}</span>
+          <span className="font-mono text-xs tabular-nums text-[#476f77]">{w.period}</span>
         </div>
 
-        <h4 className="mt-3 text-xl font-bold text-[#0c282d] md:text-2xl">
+        <h4 className="mt-3 text-xl font-medium text-[#0c282d] md:text-2xl">
           {w.title}
         </h4>
-        <p className="mt-1 text-sm font-semibold" style={{ color: w.color }}>
+        <p className="mt-1 text-sm font-medium" style={{ color: w.color }}>
           {w.institution}
         </p>
 
         {w.description && (
-          <p className="mt-3 max-w-md text-sm leading-relaxed text-[#2d5f68] font-medium">
+          <p className="mt-3 max-w-md text-sm leading-relaxed text-[#2d5f68]">
             {w.description}
           </p>
         )}
 
         {w.gpa && (
           <div className="mt-4">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#B9E7E6] bg-[#E2F4F3] px-3 py-1.5 font-mono text-xs text-[#0c282d] font-bold shadow-sm">
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-[#0c282d]/10 bg-[#F7FBFB] px-3 py-1 font-mono text-xs text-[#0c282d] font-medium tabular-nums">
               <span
                 className="h-1.5 w-1.5 rounded-full"
                 style={{ background: w.color }}

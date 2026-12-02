@@ -17,8 +17,8 @@ export interface Waypoint {
   altitude: number; // 0..100
 }
 
-export const LEVEL_COLORS = ['#0891b2', '#059669', '#d97706', '#6366f1', '#0284c7'];
-export const SUMMIT_COLOR = '#0284c7';
+export const LEVEL_COLORS = ['#0891b2', '#0e7490', '#059669', '#0c282d', '#0891b2'];
+export const SUMMIT_COLOR = '#0891b2';
 
 export function colorForIndex(i: number, n: number): string {
   if (i === n - 1) return SUMMIT_COLOR;
@@ -26,8 +26,8 @@ export function colorForIndex(i: number, n: number): string {
 }
 
 export function badgeForIndex(i: number, n: number): string {
-  if (i === 0) return 'Base Camp';
-  if (i === n - 1) return '🎓 SUMMIT';
+  if (i === 0) return 'Base camp';
+  if (i === n - 1) return 'Summit';
   return `Camp ${i}`;
 }
 

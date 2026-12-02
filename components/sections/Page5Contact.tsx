@@ -1,32 +1,30 @@
 'use client';
 
 import { motion } from 'motion/react';
-import { 
-  Radio, 
-  Mail, 
-  Phone, 
-  Linkedin, 
-  Github, 
+import {
+  Mail,
+  Phone,
+  Linkedin,
+  Github,
   Instagram,
   Twitter,
   Send,
   MapPin,
   Copy,
   Check,
-  Radar,
   X,
   Loader2,
   type LucideIcon
 } from 'lucide-react';
-import { useState, useActionState, useEffect } from 'react';
+import { useState, useActionState } from 'react';
 import { safeExternalUrl } from '@/lib/safe-url';
-import Image from 'next/image';
 import useSWR from 'swr';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { API_BASE_URL } from '@/lib/config';
 import { LiveStatusCards } from '@/components/features/LiveStatusCards';
+import { motionTokens } from '@/lib/motion-tokens';
 
 interface ContactFrequency {
   id: string;
@@ -79,17 +77,14 @@ async function submitMessage(prevState: { status: string }, formData: FormData) 
 function ContactForm() {
   const [state, formAction, isPending] = useActionState(submitMessage, { status: 'idle' });
 
-  // Reset form on success visually if needed (though uncontrolled components keep values).
-  // React 19 form actions reset automatically when successful if bound natively.
-
   return (
     <div>
-      <Card className="border border-[#B9E7E6] bg-white/95 shadow-md">
+      <Card className="border border-[#0c282d]/10 bg-white shadow-xs">
         <CardContent className="p-6 md:p-8">
-          <form action={formAction} className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <form action={formAction} className="space-y-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div>
-                <label htmlFor="name" className="block text-sm font-bold text-[#0c282d] mb-2 font-mono">
+                <label htmlFor="name" className="block text-xs font-mono text-[#476f77] mb-2">
                   Name *
                 </label>
                 <Input
@@ -97,12 +92,12 @@ function ContactForm() {
                   id="name"
                   name="name"
                   required
-                  placeholder="Your full name"
+                  placeholder="Full name"
                   disabled={isPending}
                 />
               </div>
               <div>
-                <label htmlFor="email" className="block text-sm font-bold text-[#0c282d] mb-2 font-mono">
+                <label htmlFor="email" className="block text-xs font-mono text-[#476f77] mb-2">
                   Email *
                 </label>
                 <Input
@@ -110,14 +105,14 @@ function ContactForm() {
                   id="email"
                   name="email"
                   required
-                  placeholder="your.email@example.com"
+                  placeholder="name@example.com"
                   disabled={isPending}
                 />
               </div>
             </div>
 
             <div>
-              <label htmlFor="subject" className="block text-sm font-bold text-[#0c282d] mb-2 font-mono">
+              <label htmlFor="subject" className="block text-xs font-mono text-[#476f77] mb-2">
                 Subject *
               </label>
               <Input
@@ -125,13 +120,13 @@ function ContactForm() {
                 id="subject"
                 name="subject"
                 required
-                placeholder="What's this about?"
+                placeholder="Subject"
                 disabled={isPending}
               />
             </div>
 
             <div>
-              <label htmlFor="message" className="block text-sm font-bold text-[#0c282d] mb-2 font-mono">
+              <label htmlFor="message" className="block text-xs font-mono text-[#476f77] mb-2">
                 Message *
               </label>
               <textarea
@@ -140,65 +135,62 @@ function ContactForm() {
                 required
                 rows={5}
                 disabled={isPending}
-                className="w-full px-4 py-3 bg-white border border-[#B9E7E6] rounded-md text-[#0c282d] placeholder:text-[#527d85] focus:outline-none focus:ring-1 focus:ring-[#6FD4E1] focus:border-[#6FD4E1] resize-none transition-colors shadow-sm disabled:opacity-50"
-                placeholder="Tell me about your project, idea, or just say hello..."
+                className="w-full px-3 py-2.5 bg-white border border-[#0c282d]/15 rounded-lg text-sm text-[#0c282d] placeholder:text-[#476f77] focus:outline-none focus:ring-2 focus:ring-[#0891b2]/25 focus:border-[#0891b2] resize-none transition-[border-color,box-shadow] duration-150 disabled:opacity-50"
+                placeholder="Write your message"
               />
             </div>
 
-            <div className="flex items-center justify-between pt-4 border-t border-[#B9E7E6]">
-              <div className="text-xs text-[#527d85] font-mono">
+            <div className="flex items-center justify-between pt-4 border-t border-[#0c282d]/10">
+              <div className="text-xs text-[#476f77] font-mono">
                 * Required fields
               </div>
               <Button
                 type="submit"
                 disabled={isPending}
-                className="bg-[#6FD4E1] text-[#0c282d] hover:bg-[#B9E7E6] transition-colors font-bold shadow-sm"
+                className="bg-[#0c282d] text-white hover:bg-[#163e46] font-medium"
               >
                 {isPending ? (
                   <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin text-[#0c282d]" />
-                    <span className="font-mono">Sending...</span>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    <span>Sending</span>
                   </>
                 ) : (
                   <>
-                    <Send className="w-4 h-4 mr-2 text-[#0c282d]" />
-                    <span className="font-mono">Send Message</span>
+                    <Send className="w-4 h-4 mr-2" strokeWidth={1.5} />
+                    <span>Send message</span>
                   </>
                 )}
               </Button>
             </div>
           </form>
 
-          {/* Status Messages */}
           {state.status === 'success' && (
             <motion.div
-              initial={{ opacity: 0, y: 10 }}
+              initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
-              className="mt-6 p-4 bg-emerald-500/10 border border-emerald-500/20 rounded-lg"
+              className="mt-5 p-4 bg-emerald-50 border border-emerald-200 rounded-xl"
             >
-              <div className="flex items-center gap-2 text-emerald-400">
-                <Check className="w-5 h-5" />
-                <span className="font-medium">Message sent successfully!</span>
+              <div className="flex items-center gap-2 text-emerald-800">
+                <Check className="w-4 h-4" strokeWidth={1.5} />
+                <span className="text-sm font-medium">Message sent</span>
               </div>
-              <p className="text-emerald-300/80 text-sm mt-1">
-                Thank you for reaching out. I&apos;ll get back to you as soon as possible.
+              <p className="text-emerald-700 text-sm mt-1">
+                Thank you for reaching out. I will get back to you soon.
               </p>
             </motion.div>
           )}
 
           {state.status === 'error' && (
             <motion.div
-              initial={{ opacity: 0, y: 10 }}
+              initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
-              className="mt-6 p-4 bg-red-500/10 border border-red-500/20 rounded-lg"
+              className="mt-5 p-4 bg-red-50 border border-red-200 rounded-xl"
             >
-              <div className="flex items-center gap-2 text-red-400">
-                <div className="w-5 h-5 rounded-full bg-red-500/20 flex items-center justify-center">
-                  <X className="w-3 h-3" />
-                </div>
-                <span className="font-medium">Failed to send message</span>
+              <div className="flex items-center gap-2 text-red-800">
+                <X className="w-4 h-4" strokeWidth={1.5} />
+                <span className="text-sm font-medium">Failed to send message</span>
               </div>
-              <p className="text-red-300/80 text-sm mt-1">
+              <p className="text-red-700 text-sm mt-1">
                 Something went wrong. Please try again or contact me directly.
               </p>
             </motion.div>
@@ -209,7 +201,7 @@ function ContactForm() {
   );
 }
 
-export function Page5Contact({ onNavigate }: Page5ContactProps = {}) {
+export function Page5Contact({ onNavigate: _onNavigate }: Page5ContactProps = {}) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   // SWR for automated deduping, caching, and revalidation directly from API
@@ -238,14 +230,25 @@ export function Page5Contact({ onNavigate }: Page5ContactProps = {}) {
     return iconMap[iconName] || Mail;
   };
 
-  const handleCopy = (id: string, value: string) => {
+  const handleCopy = async (id: string, value: string) => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(value);
+        setCopiedId(id);
+        setTimeout(() => setCopiedId(null), 2000);
+        return;
+      }
+    } catch {
+      // Fall back to execCommand below
+    }
+
     const textarea = document.createElement('textarea');
     textarea.value = value;
     textarea.style.position = 'fixed';
     textarea.style.opacity = '0';
     document.body.appendChild(textarea);
     textarea.select();
-    
+
     try {
       document.execCommand('copy');
       setCopiedId(id);
@@ -253,7 +256,7 @@ export function Page5Contact({ onNavigate }: Page5ContactProps = {}) {
     } catch (err) {
       console.error('Failed to copy:', err);
     }
-    
+
     document.body.removeChild(textarea);
   };
 
@@ -269,174 +272,208 @@ export function Page5Contact({ onNavigate }: Page5ContactProps = {}) {
   };
 
   return (
-    <div className="min-h-screen w-full px-4 md:px-8 lg:px-16 py-12 md:py-16 pt-24 lg:pt-28">
-      <div className="max-w-7xl mx-auto">
-        {/* Radar Header */}
-        <div className="text-center mb-16 md:mb-24">
-          <div className="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-white border border-[#B9E7E6] mb-8 rotate-3 hover:rotate-0 transition-transform duration-500 shadow-sm text-[#0891b2]">
-            <Radar className="w-10 h-10 text-[#0891b2]" />
+    <div className="min-h-screen w-full px-6 sm:px-8 py-16 md:py-24">
+      <div className="max-w-6xl mx-auto">
+        {/* Header */}
+        <motion.div
+          initial={{ opacity: 0, y: 14 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={motionTokens.viewport}
+          transition={{ duration: motionTokens.duration.normal, ease: motionTokens.easing.smooth }}
+          className="mb-12 md:mb-16 flex flex-col md:flex-row md:items-end justify-between gap-6"
+        >
+          <div>
+            <p className="text-xs font-mono text-[#0e7490] mb-2">Direct channels</p>
+            <h2 className="text-3xl md:text-4xl font-medium text-[#0c282d] mb-3 tracking-tight">
+              Communication panel
+            </h2>
+            <p className="text-[#2d5f68] max-w-2xl text-base">
+              Establish a direct connection through your preferred channel
+            </p>
           </div>
 
-          <h2 className="text-4xl md:text-5xl font-bold text-[#0c282d] mb-4 tracking-tight">
-            COMMUNICATION PANEL
-          </h2>
-          
-          <div className="flex items-center justify-center gap-2 text-[#0891b2] mb-6 font-mono font-bold">
-            <MapPin className="w-4 h-4 text-[#0891b2]" />
-            <span className="text-sm md:text-base tracking-widest text-[#0891b2] font-semibold">
-              7°15&apos;S 112°45&apos;E • ALT 667M
-            </span>
+          <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-white border border-[#0c282d]/10 text-[#0e7490] font-mono text-xs tabular-nums w-fit">
+            <MapPin className="w-4 h-4 text-[#0891b2]" strokeWidth={1.5} aria-hidden="true" />
+            <span>7°00&apos;S 110°24&apos;E · Semarang</span>
           </div>
+        </motion.div>
 
-          <p className="text-[#2d5f68] max-w-2xl mx-auto text-lg font-medium">
-            Establish a direct connection. Choose your preferred frequency to initiate communication.
-          </p>
-        </div>
-
-        {/* Primary Contacts - Emergency Frequencies */}
-        <div className="mb-16 md:mb-24">
-          <div className="flex items-center gap-4 mb-8">
-            <div className="flex items-center gap-3">
-              <div className="w-2.5 h-2.5 rounded-full bg-[#6FD4E1]" />
-              <span className="text-[#0c282d] font-mono font-bold tracking-wider text-sm md:text-base">EMERGENCY FREQUENCIES</span>
-            </div>
-            <div className="flex-1 h-px bg-[#B9E7E6]" />
+        {/* Primary Contacts */}
+        <div className="mb-16">
+          <div className="flex items-center gap-4 mb-6">
+            <h3 className="text-sm font-medium text-[#0c282d]">Emergency frequencies</h3>
+            <div className="flex-1 h-px bg-[#0c282d]/10" />
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {showLoading ? (
               <div className="col-span-full flex items-center justify-center py-12">
-                <Loader2 className="w-8 h-8 text-[#0891b2] animate-spin" />
+                <Loader2 className="w-6 h-6 text-[#0891b2] animate-spin" />
               </div>
             ) : error ? (
               <div className="col-span-full text-center py-12">
-                <div className="text-red-500 mb-2">Failed to load communication protocols.</div>
+                <div className="text-red-700 text-sm">Failed to load communication protocols</div>
               </div>
             ) : frequencies.filter(f => f.type === 'primary').length === 0 ? (
-              <div className="col-span-full text-center py-12 text-[#527d85]">
-                No emergency frequencies configured.
+              <div className="col-span-full text-center py-12 text-[#476f77] text-sm">
+                No emergency frequencies configured
               </div>
             ) : (
-              frequencies.filter(f => f.type === 'primary').map((freq) => {
+              frequencies.filter(f => f.type === 'primary').map((freq, idx) => {
                 const Icon = getIconComponent(freq.icon);
                 return (
-                  <Card key={freq.id} className="group overflow-hidden border border-[#B9E7E6] bg-white/90 hover:border-[#6FD4E1] hover:shadow-md transition-all duration-300 shadow-sm">
-                    <CardContent className="p-0">
-                      <div className="p-6 md:p-8 flex flex-col sm:flex-row gap-6 items-start sm:items-center justify-between">
-                        <div className="flex items-center gap-4">
-                          <div className="w-14 h-14 rounded-xl bg-[#E2F4F3] border border-[#B9E7E6] flex items-center justify-center shrink-0 text-[#0891b2] shadow-sm">
-                            <Icon className="w-7 h-7 text-[#0891b2]" />
-                          </div>
-                          <div>
-                            <div className="flex items-baseline gap-2 mb-1">
-                              <span className="text-2xl md:text-3xl text-[#0c282d] font-mono font-bold tracking-tight">{freq.frequency}</span>
-                              <span className="text-[#527d85] text-sm font-semibold">MHz</span>
-                            </div>
-                            <span className="text-sm text-[#527d85] font-mono tracking-wide">{freq.label}</span>
-                          </div>
+                  <motion.div
+                    key={freq.id}
+                    initial={{ opacity: 0, y: 12 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={motionTokens.viewport}
+                    transition={{ duration: motionTokens.duration.normal, delay: idx * 0.06, ease: motionTokens.easing.smooth }}
+                  >
+                  <Card className="overflow-hidden border border-[#0c282d]/10 bg-white hover:border-[#0891b2]/40 hover:-translate-y-0.5 transition-[transform,border-color] duration-150 shadow-xs">
+                    <CardContent className="p-6 flex flex-col sm:flex-row gap-5 items-start sm:items-center justify-between">
+                      <div className="flex items-center gap-4">
+                        <div className="w-11 h-11 rounded-xl bg-[#E2F4F3] border border-[#0c282d]/10 flex items-center justify-center shrink-0 text-[#0891b2]">
+                          <Icon className="w-5 h-5" strokeWidth={1.5} />
                         </div>
-                        <div className="w-full sm:w-auto flex flex-col gap-3">
-                          <div className="bg-[#E2F4F3]/60 border border-[#B9E7E6] px-4 py-2 rounded-md truncate w-full sm:max-w-[200px] text-center sm:text-left">
-                            <span className="text-[#0c282d] font-mono text-sm font-medium">{freq.value}</span>
+                        <div>
+                          <div className="flex items-baseline gap-1.5 mb-0.5">
+                            <span className="text-2xl text-[#0c282d] font-mono font-medium tabular-nums">{freq.frequency}</span>
+                            <span className="text-[#476f77] text-xs font-mono">MHz</span>
                           </div>
-                          <div className="flex gap-2">
-                            <Button
-                              variant="glass"
-                              size="sm"
-                              onClick={() => handleCopy(freq.id, freq.value)}
-                              className="w-full border-[#B9E7E6] text-[#0c282d] hover:border-[#6FD4E1]"
-                            >
-                              {copiedId === freq.id ? <Check className="w-4 h-4 text-[#0891b2]" /> : <Copy className="w-4 h-4 text-[#527d85]" />}
-                            </Button>
-                            <Button
-                              size="sm"
-                              onClick={() => handleContact(freq)}
-                              className="w-full bg-[#6FD4E1] text-[#0c282d] hover:bg-[#B9E7E6] font-bold shadow-sm"
-                            >
-                              Connect
-                            </Button>
-                          </div>
+                          <span className="text-xs text-[#476f77] font-mono">{freq.label}</span>
+                        </div>
+                      </div>
+                      <div className="w-full sm:w-auto flex flex-col gap-2.5">
+                        <div className="bg-[#F7FBFB] border border-[#0c282d]/10 px-3 py-1.5 rounded-lg truncate w-full sm:max-w-[220px] text-center sm:text-left">
+                          <span className="text-[#0c282d] font-mono text-xs">{freq.value}</span>
+                        </div>
+                        <div className="flex gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleCopy(freq.id, freq.value)}
+                            aria-label={`Copy ${freq.label}`}
+                            className="flex-1"
+                          >
+                            {copiedId === freq.id ? <Check className="w-4 h-4 text-emerald-600" strokeWidth={1.5} /> : <Copy className="w-4 h-4 text-[#476f77]" strokeWidth={1.5} />}
+                          </Button>
+                          <Button
+                            size="sm"
+                            onClick={() => handleContact(freq)}
+                            aria-label={`Connect via ${freq.label}`}
+                            className="flex-1"
+                          >
+                            Connect
+                          </Button>
                         </div>
                       </div>
                     </CardContent>
                   </Card>
+                  </motion.div>
                 );
               })
             )}
           </div>
         </div>
 
-        {/* Discord Presence - Live Status */}
-        <div className="mb-16 md:mb-24">
-          <div className="flex items-center gap-4 mb-8">
-            <div className="flex items-center gap-3">
-              <div className="w-2.5 h-2.5 rounded-full bg-[#6FD4E1]" />
-              <span className="text-[#0c282d] font-mono font-bold tracking-wider text-sm md:text-base">LIVE STATUS</span>
-            </div>
-            <div className="flex-1 h-px bg-[#B9E7E6]" />
+        {/* Live Status */}
+        <motion.div
+          initial={{ opacity: 0, y: 14 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={motionTokens.viewport}
+          transition={{ duration: motionTokens.duration.normal, ease: motionTokens.easing.smooth }}
+          className="mb-16"
+        >
+          <div className="flex items-center gap-4 mb-6">
+            <h3 className="text-sm font-medium text-[#0c282d]">Live status</h3>
+            <div className="flex-1 h-px bg-[#0c282d]/10" />
           </div>
 
           <LiveStatusCards />
-        </div>
+        </motion.div>
 
-        {/* Social Media - Navigation Frequencies */}
-        <div className="mb-16 md:mb-24">
-          <div className="flex items-center gap-4 mb-8">
-            <div className="flex items-center gap-3">
-              <div className="w-2.5 h-2.5 rounded-full bg-[#6FD4E1]" />
-              <span className="text-[#0c282d] font-mono font-bold tracking-wider text-sm md:text-base">NAVIGATION FREQUENCIES</span>
-            </div>
-            <div className="flex-1 h-px bg-[#B9E7E6]" />
+        {/* Social Media */}
+        <div className="mb-16">
+          <div className="flex items-center gap-4 mb-6">
+            <h3 className="text-sm font-medium text-[#0c282d]">Navigation frequencies</h3>
+            <div className="flex-1 h-px bg-[#0c282d]/10" />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {showLoading ? (
               <div className="col-span-full flex items-center justify-center py-12">
                 <Loader2 className="w-6 h-6 animate-spin text-[#0891b2]" />
               </div>
-            ) : frequencies.filter(f => f.type === 'social').map((freq) => {
+            ) : frequencies.filter(f => f.type === 'social').map((freq, idx) => {
               const Icon = getIconComponent(freq.icon);
-              return (
-                <Card 
-                  key={freq.id} 
-                  className="group cursor-pointer border border-[#B9E7E6] bg-white/90 hover:border-[#6FD4E1] hover:shadow-md transition-all duration-300 hover:-translate-y-1 shadow-sm"
-                  onClick={() => handleContact(freq)}
-                >
-                  <CardContent className="p-6">
-                    <div className="flex items-center justify-between mb-6">
-                      <div className="w-12 h-12 rounded-xl bg-[#E2F4F3] border border-[#B9E7E6] flex items-center justify-center text-[#0891b2] group-hover:scale-105 transition-transform shadow-sm">
-                        <Icon className="w-6 h-6 text-[#0891b2]" />
+              const safeLink = safeExternalUrl(freq.link);
+              const cardBody = (
+                <Card className="border border-[#0c282d]/10 bg-white hover:border-[#0891b2]/40 hover:-translate-y-0.5 transition-[transform,border-color] duration-150 shadow-xs h-full">
+                  <CardContent className="p-5">
+                    <div className="flex items-center justify-between mb-4">
+                      <div className="w-10 h-10 rounded-lg bg-[#E2F4F3] border border-[#0c282d]/10 flex items-center justify-center text-[#0891b2]">
+                        <Icon className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />
                       </div>
-                      <div className="text-right">
-                        <div className="flex items-baseline gap-1">
-                          <span className="text-2xl text-[#0c282d] font-mono font-bold">{freq.frequency}</span>
-                          <span className="text-xs text-[#527d85] font-bold">MHz</span>
-                        </div>
+                      <div className="flex items-baseline gap-1">
+                        <span className="text-xl text-[#0c282d] font-mono font-medium tabular-nums">{freq.frequency}</span>
+                        <span className="text-xs text-[#476f77] font-mono">MHz</span>
                       </div>
                     </div>
                     <div>
-                      <div className="text-sm text-[#527d85] font-mono uppercase tracking-wide mb-1">{freq.label}</div>
-                      <div className="text-[#0c282d] font-mono text-sm truncate font-medium">{freq.value}</div>
+                      <div className="text-xs text-[#476f77] font-mono mb-0.5">{freq.label}</div>
+                      <div className="text-[#0c282d] font-mono text-sm truncate">{freq.value}</div>
                     </div>
                   </CardContent>
                 </Card>
+              );
+
+              return (
+                <motion.div
+                  key={freq.id}
+                  initial={{ opacity: 0, y: 12 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={motionTokens.viewport}
+                  transition={{ duration: motionTokens.duration.normal, delay: idx * 0.05, ease: motionTokens.easing.smooth }}
+                >
+                  {safeLink ? (
+                    <a
+                      href={safeLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`${freq.label}: ${freq.value}`}
+                      className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0891b2] focus-visible:ring-offset-2"
+                    >
+                      {cardBody}
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => handleContact(freq)}
+                      aria-label={`${freq.label}: ${freq.value}`}
+                      className="block w-full text-left cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0891b2] focus-visible:ring-offset-2"
+                    >
+                      {cardBody}
+                    </button>
+                  )}
+                </motion.div>
               );
             })}
           </div>
         </div>
 
         {/* Contact Form */}
-        <div>
-          <div className="flex items-center gap-4 mb-8">
-            <div className="flex items-center gap-3">
-              <div className="w-3 h-3 rounded-full bg-[#6FD4E1]" />
-              <span className="text-[#0c282d] font-mono font-bold tracking-wider text-sm md:text-base">DIRECT TRANSMISSION</span>
-            </div>
-            <div className="flex-1 h-px bg-[#B9E7E6]" />
+        <motion.div
+          initial={{ opacity: 0, y: 14 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={motionTokens.viewport}
+          transition={{ duration: motionTokens.duration.normal, ease: motionTokens.easing.smooth }}
+        >
+          <div className="flex items-center gap-4 mb-6">
+            <h3 className="text-sm font-medium text-[#0c282d]">Direct transmission</h3>
+            <div className="flex-1 h-px bg-[#0c282d]/10" />
           </div>
           <ContactForm />
-        </div>
-
+        </motion.div>
       </div>
     </div>
   );
