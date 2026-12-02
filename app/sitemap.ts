@@ -4,6 +4,8 @@ import { SITE_URL } from '@/lib/config';
 
 const BASE_URL = SITE_URL;
 
+const LAST_MODIFIED = new Date('2026-12-02T00:00:00.000Z');
+
 export default function sitemap(): MetadataRoute.Sitemap {
   // Only real, crawlable routes. The site is a single page; #fragment anchors
   // are NOT separate URLs (search engines drop the fragment), so they were
@@ -12,7 +14,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     {
       url: BASE_URL,
-      lastModified: new Date(),
+      lastModified: LAST_MODIFIED,
       changeFrequency: 'weekly',
       priority: 1.0,
     },
