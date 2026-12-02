@@ -234,6 +234,7 @@ export default function AdminDashboard() {
             <Link
               href="/"
               target="_blank"
+              rel="noopener noreferrer"
               className="flex items-center gap-2 px-4 h-9 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-sm font-medium text-slate-700 transition-colors"
             >
               <span>View live site</span>

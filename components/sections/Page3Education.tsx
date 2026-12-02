@@ -50,7 +50,7 @@ function formatMetricLabel(key: string): string {
   return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 }
 
-export function Page3Education(_props: Page3EducationProps = {}) {
+export function Page3Education({}: Page3EducationProps = {}) {
   const isMobile = useIsMobile();
   const [selectedAchievement, setSelectedAchievement] = useState<{
     category: string;
@@ -375,29 +375,25 @@ export function Page3Education(_props: Page3EducationProps = {}) {
                                   </button>
 
                                   {(() => {
-                                    const certUrl = getSelectedAchievementDetail()?.achievement.certificateUrl;
+                                    const rawCertUrl = getSelectedAchievementDetail()?.achievement.certificateUrl;
+                                    const certUrl = safeExternalUrl(rawCertUrl);
                                     if (!certUrl) return null;
 
                                     const isPdf = Boolean(certUrl.toLowerCase().endsWith('.pdf') || certUrl.includes('.pdf?'));
                                     const isCloudinaryPdf = isPdf && Boolean(certUrl.includes('res.cloudinary.com'));
                                     const displayImageSrc = isCloudinaryPdf ? certUrl.replace(/\.pdf(\?.*)?$/i, '.jpg$1') : certUrl;
+                                    const safeCredentialUrl = safeExternalUrl(
+                                      getSelectedAchievementDetail()?.achievement.credentialUrl
+                                    );
 
                                     return (
                                       <>
                                         <div className="flex-1 relative mb-6 min-h-[300px]">
                                           {isPdf && !isCloudinaryPdf ? (
-                                            <div className="w-full h-full min-h-[300px] rounded-lg overflow-hidden border border-[#0c282d]/10 bg-white">
-                                              <object
-                                                data={`${certUrl}#toolbar=0&navpanes=0&scrollbar=0&view=Fit`}
-                                                type="application/pdf"
-                                                className="w-full h-full min-h-[300px] rounded-lg"
-                                              >
-                                                <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center">
-                                                  <FileText className="w-8 h-8 text-[#0891b2] mb-3" strokeWidth={1.5} />
-                                                  <p className="font-medium text-[#0c282d] text-sm mb-1">PDF certificate</p>
-                                                  <p className="text-xs text-[#476f77]">Open or verify the certificate document below</p>
-                                                </div>
-                                              </object>
+                                            <div className="w-full h-full min-h-[300px] rounded-lg overflow-hidden border border-[#0c282d]/10 bg-white flex flex-col items-center justify-center p-6 text-center">
+                                              <FileText className="w-8 h-8 text-[#0891b2] mb-3" strokeWidth={1.5} />
+                                              <p className="font-medium text-[#0c282d] text-sm mb-1">PDF certificate</p>
+                                              <p className="text-xs text-[#476f77]">Open or verify the certificate document below</p>
                                             </div>
                                           ) : (
                                             <div className="relative w-full h-full min-h-[300px]">
@@ -422,10 +418,10 @@ export function Page3Education(_props: Page3EducationProps = {}) {
                                             </Button>
                                           )}
 
-                                          {getSelectedAchievementDetail()?.achievement.credentialUrl && (
+                                          {safeCredentialUrl && (
                                             <Button
                                               variant="outline"
-                                              onClick={() => openSafeUrl(getSelectedAchievementDetail()?.achievement.credentialUrl)}
+                                              onClick={() => openSafeUrl(safeCredentialUrl)}
                                             >
                                               <ExternalLink className="w-4 h-4 mr-2 text-[#0891b2]" strokeWidth={1.5} />
                                               Verify credential
@@ -501,42 +497,43 @@ export function Page3Education(_props: Page3EducationProps = {}) {
                 const volumeText = pub.volumeIssue?.trim();
                 const showSeparateYear =
                   Boolean(pub.year) && (!volumeText || !volumeText.includes(String(pub.year)));
-                const hasActions = Boolean(pub.doi || pub.url || pub.pdfUrl);
+                const safePdfUrl = safeExternalUrl(pub.pdfUrl);
+                const safeDoiUrl = pub.doi
+                  ? safeExternalUrl(pub.doi.startsWith('http') ? pub.doi : `https://doi.org/${pub.doi}`)
+                  : undefined;
+                const safeArticleUrl = safeExternalUrl(pub.url);
+                const hasActions = Boolean(safePdfUrl || safeDoiUrl || safeArticleUrl);
 
                 const renderActions = (fullWidth = false) =>
                   hasActions ? (
                     <div className={`flex flex-wrap items-center gap-2.5 ${fullWidth ? 'w-full' : 'shrink-0'}`}>
-                      {pub.pdfUrl && (
+                      {safePdfUrl && (
                         <Button
                           size="default"
                           className={fullWidth ? 'flex-1 min-w-[140px]' : undefined}
-                          onClick={() => openSafeUrl(pub.pdfUrl)}
+                          onClick={() => openSafeUrl(safePdfUrl)}
                         >
                           <FileText className="w-4 h-4 mr-2" strokeWidth={1.75} aria-hidden="true" />
                           Download PDF
                         </Button>
                       )}
-                      {pub.doi && (
+                      {safeDoiUrl && (
                         <Button
                           variant="outline"
                           size="default"
                           className={fullWidth ? 'flex-1 min-w-[124px] bg-white' : 'bg-white'}
-                          onClick={() =>
-                            openSafeUrl(
-                              pub.doi?.startsWith('http') ? pub.doi : `https://doi.org/${pub.doi}`
-                            )
-                          }
+                          onClick={() => openSafeUrl(safeDoiUrl)}
                         >
                           <ExternalLink className="w-4 h-4 mr-2 text-[#0891b2]" strokeWidth={1.75} aria-hidden="true" />
                           DOI paper
                         </Button>
                       )}
-                      {pub.url && !pub.doi && (
+                      {safeArticleUrl && !safeDoiUrl && (
                         <Button
                           variant="outline"
                           size="default"
                           className={fullWidth ? 'flex-1 min-w-[124px] bg-white' : 'bg-white'}
-                          onClick={() => openSafeUrl(pub.url)}
+                          onClick={() => openSafeUrl(safeArticleUrl)}
                         >
                           <ExternalLink className="w-4 h-4 mr-2 text-[#0891b2]" strokeWidth={1.75} aria-hidden="true" />
                           View article

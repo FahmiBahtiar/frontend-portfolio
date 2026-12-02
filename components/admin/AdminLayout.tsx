@@ -708,6 +708,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
               <Link
                 href="/"
                 target="_blank"
+                rel="noopener noreferrer"
                 className="hidden sm:flex items-center gap-1.5 px-3 h-8 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-xs font-medium text-slate-700 transition-colors"
               >
                 <span>blimbing.me</span>
