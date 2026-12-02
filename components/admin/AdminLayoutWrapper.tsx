@@ -1,6 +1,5 @@
 'use client';
 
-import { SessionProvider } from 'next-auth/react';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { usePathname } from 'next/navigation';
 import { ReactNode } from 'react';

@@ -10,7 +10,7 @@ interface Page4ExperienceProjectsProps {
   onNavigate?: (sectionIndex: number) => void;
 }
 
-export function Page4ExperienceProjects({ onNavigate: _onNavigate }: Page4ExperienceProjectsProps = {}) {
+export function Page4ExperienceProjects({}: Page4ExperienceProjectsProps = {}) {
   return (
     <div className="min-h-screen w-full px-6 sm:px-8 py-16 md:py-24">
       <div className="max-w-6xl mx-auto">

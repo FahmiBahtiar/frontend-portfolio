@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import useSWR from 'swr';
 import { Plane, Plus, Save, Clock, MapPin, X, Star, GripVertical, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -209,25 +209,14 @@ export default function FlightLogbookPage() {
   };
 
   // Auto-calculate duration from departure date to now when active with no end date
-  useEffect(() => {
-    const isOngoing = formData.isActive || formData.arrival.status === 'In Progress';
-    const hasNoEndDate = !formData.arrival.date || formData.arrival.date === '0001-01-01';
-
-    if (isOngoing && hasNoEndDate && formData.departure.date) {
-      const autoDuration = calculateDurationInMonths(
-        formData.departure.date,
-        '',
-        true,
-        formData.arrival.status
-      );
-      if (autoDuration > 0) {
-        const autoStr = autoDuration.toString();
-        if (formData.duration !== autoStr) {
-          setFormData((prev: typeof formData) => ({ ...prev, duration: autoStr }));
-        }
-      }
-    }
-  }, [formData.departure.date, formData.arrival.date, formData.arrival.status, formData.isActive]);
+  const isOngoing = formData.isActive || formData.arrival.status === 'In Progress';
+  const hasNoEndDate = !formData.arrival.date || formData.arrival.date === '0001-01-01';
+  const autoCalculatedDuration =
+    isOngoing && hasNoEndDate && formData.departure.date
+      ? calculateDurationInMonths(formData.departure.date, '', true, formData.arrival.status)
+      : 0;
+  const displayedDuration =
+    autoCalculatedDuration > 0 ? autoCalculatedDuration.toString() : formData.duration;
 
   const handleDelete = async () => {
     if (deleteId) {
@@ -619,16 +608,16 @@ export default function FlightLogbookPage() {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <Label>Duration (months)</Label>
-                    {(formData.isActive || formData.arrival.status === 'In Progress') && (!formData.arrival.date || formData.arrival.date === '0001-01-01') && formData.departure.date && (
+                    {autoCalculatedDuration > 0 && (
                       <span className="text-xs font-mono tabular-nums text-[#0e7490] bg-cyan-50 border border-cyan-200 px-2 py-0.5 rounded-md">
-                        Auto ({formData.duration || 0} mo)
+                        Auto ({displayedDuration} mo)
                       </span>
                     )}
                   </div>
                   <Input
                     type="number"
                     step="1"
-                    value={formData.duration}
+                    value={displayedDuration}
                     onChange={(e) => setFormData({ ...formData, duration: e.target.value })}
                     className="border-slate-200"
                     placeholder="6"

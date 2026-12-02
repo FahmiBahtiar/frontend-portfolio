@@ -71,8 +71,8 @@ export function HomeClient({ initialHeroProfile }: HomeClientProps) {
   const [resolvedHeroProfile, setResolvedHeroProfile] = useState<HeroProfile | null>(
     initialHeroProfile
   );
-  const [isLoading, setIsLoading] = useState(!hasInitialHero);
-  const [isHeroReady, setIsHeroReady] = useState(hasInitialHero);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isHeroReady, setIsHeroReady] = useState(false);
   const [isApiLoaded, setIsApiLoaded] = useState(hasInitialHero);
   const [isWarmingUp, setIsWarmingUp] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);

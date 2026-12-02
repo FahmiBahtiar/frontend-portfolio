@@ -116,7 +116,7 @@ export async function generateDynamicMetadata(): Promise<Metadata> {
       return defaultMetadata;
     }
 
-    const { hero, passions, education, projects, achievements = [], flights = [] } = data;
+    const { hero, passions, achievements = [], flights = [] } = data;
     
     // Build title dari data
     const title = hero.name || 'Fahmi Bahtiar';

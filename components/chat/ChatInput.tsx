@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
-import { Send, AlertCircle } from 'lucide-react';
+import React, { useState, useRef } from 'react';
+import { Send } from 'lucide-react';
 import { MAX_MESSAGE_CHARS } from '@/lib/chat/chat-helpers';
 
 interface ChatInputProps {

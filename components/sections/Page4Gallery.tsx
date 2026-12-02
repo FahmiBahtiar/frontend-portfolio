@@ -199,7 +199,7 @@ export function PageGallery({ onClose }: PageGalleryProps = {}) {
       <div className="fixed inset-0 backdrop-blur-xl bg-[#E2F4F3]/85 z-[1] pointer-events-none" />
 
       {/* Content */}
-      <main className="relative z-[10] min-h-[100dvh] flex flex-col pt-[max(env(safe-area-inset-top),0.5rem)] pb-[max(env(safe-area-inset-bottom),1rem)]">
+      <div className="relative z-[10] min-h-[100dvh] flex flex-col pt-[max(env(safe-area-inset-top),0.5rem)] pb-[max(env(safe-area-inset-bottom),1rem)]">
         <header className="shrink-0 w-full">
           <AviationHUD
             currentIndex={currentIndex}
@@ -241,7 +241,7 @@ export function PageGallery({ onClose }: PageGalleryProps = {}) {
             </span>
           </div>
         </footer>
-      </main>
+      </div>
     </section>
   );
 }
