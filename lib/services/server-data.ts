@@ -32,18 +32,23 @@ async function serverFetch<T>(
   options: FetchOptions = {}
 ): Promise<T> {
   const url = `${API_CONFIG.BASE_URL}${endpoint}`;
-  
+  const isNoStore = options.cache === 'no-store';
+
   const defaultOptions: FetchOptions = {
+    ...options,
     headers: {
       'Content-Type': 'application/json',
       ...options.headers,
     },
-    next: {
-      revalidate: 3600, // Revalidate setiap 1 jam (default)
-      ...options.next,
-    },
-    signal: AbortSignal.timeout(3000), // Fast fail timeout to prevent SSR hanging
-    ...options,
+    ...(isNoStore
+      ? {}
+      : {
+          next: {
+            revalidate: 3600, // Revalidate setiap 1 jam (default)
+            ...options.next,
+          },
+        }),
+    signal: options.signal ?? AbortSignal.timeout(3000), // Fast fail timeout to prevent SSR hanging
   };
 
   try {
@@ -62,16 +67,21 @@ async function serverFetch<T>(
 }
 
 // ==================== HERO SECTION ====================
-export async function getHeroProfileServer() {
+export async function getHeroProfileServer(options?: { live?: boolean }) {
   try {
     const response = await serverFetch<ApiResponse<HeroProfile>>(
       API_CONFIG.PUBLIC_ENDPOINTS.HERO_PROFILE,
-      {
-        next: {
-          revalidate: 3600, // Long cache for SEO metadata; admin mutations revalidate tags
-          tags: ['hero-profile'],
-        },
-      }
+      options?.live
+        ? {
+            cache: 'no-store',
+            signal: AbortSignal.timeout(2500),
+          }
+        : {
+            next: {
+              revalidate: 3600, // Long cache for SEO metadata; admin mutations revalidate tags
+              tags: ['hero-profile'],
+            },
+          }
     );
     return response.data;
   } catch (error) {

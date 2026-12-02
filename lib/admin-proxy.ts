@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
 import { mintUserToken, mintInternalToken } from '@/lib/backend-auth';
-import { API_BASE_URL, INTERNAL_API_URL } from '@/lib/config';
+import { INTERNAL_API_URL } from '@/lib/config';
 
 const BACKEND_URL = INTERNAL_API_URL;
 
@@ -88,6 +88,9 @@ export async function proxyToBackend(
       body: init.body ?? undefined,
       cache: 'no-store',
     });
+    if (res.status === 204 || res.status === 205 || res.status === 304) {
+      return new NextResponse(null, { status: res.status });
+    }
     const data = await res.json().catch(() => ({}));
     return NextResponse.json(data, { status: res.status });
   } catch {
@@ -170,6 +173,9 @@ export async function proxyInternal(
       body: init.body ?? undefined,
       cache: 'no-store',
     });
+    if (res.status === 204 || res.status === 205 || res.status === 304) {
+      return new NextResponse(null, { status: res.status });
+    }
     const data = await res.json().catch(() => ({}));
     return NextResponse.json(data, { status: res.status });
   } catch {

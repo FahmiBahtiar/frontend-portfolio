@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest, NextFetchEvent } from 'next/server';
 import { auth } from '@/lib/auth';
-import { API_BASE_URL, INTERNAL_API_URL } from '@/lib/config';
+import { INTERNAL_API_URL } from '@/lib/config';
 
 const BACKEND_URL = INTERNAL_API_URL;
 const PUBLIC_FILE = /\.(.*)$/;
@@ -87,13 +87,30 @@ function buildCsp(nonce: string): string {
   const scriptSrc = isProd
     ? `script-src 'self' 'nonce-${nonce}'`
     : "script-src 'self' 'unsafe-inline' 'unsafe-eval'";
+  const apiOrigin = (() => {
+    const raw = process.env.NEXT_PUBLIC_API_URL;
+    if (!raw) return 'https://api.blimbing.me';
+    try {
+      return new URL(raw).origin;
+    } catch {
+      return '';
+    }
+  })();
+  const connectSources = [
+    "'self'",
+    'https://api.blimbing.me',
+    'https://api.lanyard.rest',
+    'https://res.cloudinary.com',
+    ...(apiOrigin && apiOrigin !== 'https://api.blimbing.me' ? [apiOrigin] : []),
+    ...(isProd ? [] : ['http://localhost:3001', 'ws://localhost:3000']),
+  ];
   return [
     "default-src 'self'",
     scriptSrc,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data: blob: https:",
-    `connect-src 'self' https: wss: ${isProd ? '' : 'http://localhost:3001'} ${process.env.NEXT_PUBLIC_API_URL || ''}`.trim(),
+    `connect-src ${connectSources.join(' ')}`,
     "media-src 'self' https:",
     "frame-src 'self'",
     "worker-src 'self' blob:",
@@ -131,6 +148,8 @@ export async function proxy(request: NextRequest, event?: NextFetchEvent) {
   const shouldSkipLogging = 
     pathname.startsWith('/api/auth') ||        // NextAuth endpoints (session, signin, signout, etc)
     pathname.startsWith('/api/_next') ||       // Next.js internal APIs
+    pathname.startsWith('/api/dev-proxy') ||   // Local dev proxy calls
+    pathname.startsWith('/api/public') ||      // Allowlisted public BFF proxy calls
     pathname === '/api/logger/frontend' ||     // Our own logger endpoint
     isMonitoringProbe(request);                // Status page & uptime probes
 

@@ -1,5 +1,5 @@
 // API Configuration
-import { API_BASE_URL, INTERNAL_API_URL } from '@/lib/config';
+import { API_BASE_URL, INTERNAL_API_URL } from './config';
 
 export const API_CONFIG = {
   get BASE_URL() {
@@ -33,7 +33,7 @@ export const API_CONFIG = {
     CONTACT: '/api/admin/contact',
 
     // Gallery Section
-    GALLERY: '/gallery',
+    GALLERY: '/api/admin/gallery',
   },
 
   // Public (unauthenticated read) endpoints consumed by the landing page.
@@ -96,33 +96,34 @@ export class ApiError extends Error {
 // Generic API fetch function with timeout
 export async function apiRequest<T>(
   endpoint: string,
-  options: RequestInit = {}
+  options: RequestInit & { timeoutMs?: number } = {}
 ): Promise<T> {
   const isBrowser = typeof window !== 'undefined';
   const url = isBrowser && endpoint.startsWith('/api/admin')
     ? endpoint
     : `${API_CONFIG.BASE_URL}${endpoint}`;
 
+  const { timeoutMs = API_CONFIG.TIMEOUT, signal: externalSignal, ...fetchOptions } = options;
   const controller = new AbortController();
   const timeoutId = setTimeout(() => {
     controller.abort();
-  }, API_CONFIG.TIMEOUT);
+  }, timeoutMs);
 
-  if (options.signal) {
-    if (options.signal.aborted) {
+  if (externalSignal) {
+    if (externalSignal.aborted) {
       clearTimeout(timeoutId);
       throw new ApiError('Request aborted', 499);
     }
-    options.signal.addEventListener('abort', () => controller.abort(), { once: true });
+    externalSignal.addEventListener('abort', () => controller.abort(), { once: true });
   }
 
   const config: RequestInit = {
+    ...fetchOptions,
     headers: {
       'Content-Type': 'application/json',
-      ...options.headers,
+      ...fetchOptions.headers,
     },
     signal: controller.signal,
-    ...options,
   };
 
   try {
@@ -145,6 +146,9 @@ export async function apiRequest<T>(
     const data = await response.json();
     return data;
   } catch (error) {
+    if (externalSignal?.aborted) {
+      throw new ApiError('Request aborted', 499);
+    }
     if (error instanceof DOMException && error.name === 'AbortError') {
       throw new ApiError('Request timeout', 408);
     }
@@ -165,12 +169,13 @@ export async function apiRequest<T>(
 
 // ----------------------------------------------------------------
 // Retry helper — up to maxAttempts with progressive delay
-// Does NOT add per-request timeout; uses API_CONFIG.TIMEOUT above.
 // Returns { data, warmingUp } so callers can reflect warming-up state.
 // ----------------------------------------------------------------
 export interface RetryCallbacks {
   onWarmingUp?: () => void; // called after first failure
   onSuccess?: () => void;
+  timeoutMs?: number;
+  delays?: number[];
 }
 
 export async function apiRequestWithRetry<T>(
@@ -179,14 +184,25 @@ export async function apiRequestWithRetry<T>(
   maxAttempts = 4,
   callbacks: RetryCallbacks = {},
 ): Promise<T> {
-  const delays = [2000, 3000, 4000]; // wait between retries
+  const delays = callbacks.delays ?? [2000, 3000, 4000]; // wait between retries
 
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    if (options.signal?.aborted) {
+      throw new ApiError('Request aborted', 499);
+    }
+
     try {
-      const result = await apiRequest<T>(endpoint, options);
+      const result = await apiRequest<T>(endpoint, {
+        ...options,
+        timeoutMs: callbacks.timeoutMs,
+      });
       callbacks.onSuccess?.();
       return result;
     } catch (err) {
+      if (options.signal?.aborted || (err instanceof ApiError && err.status === 499)) {
+        throw err;
+      }
+
       const isLastAttempt = attempt === maxAttempts - 1;
 
       if (isLastAttempt) throw err;
@@ -196,10 +212,19 @@ export async function apiRequestWithRetry<T>(
         callbacks.onWarmingUp?.();
       }
 
-      // Wait before next attempt
-      await new Promise<void>((resolve) =>
-        setTimeout(resolve, delays[attempt] ?? 4000),
-      );
+      // Wait before next attempt (abortable if signal fires)
+      const waitMs = delays[attempt] ?? 4000;
+      await new Promise<void>((resolve, reject) => {
+        const timer = setTimeout(() => {
+          options.signal?.removeEventListener('abort', onAbort);
+          resolve();
+        }, waitMs);
+        const onAbort = () => {
+          clearTimeout(timer);
+          reject(new ApiError('Request aborted', 499));
+        };
+        options.signal?.addEventListener('abort', onAbort, { once: true });
+      });
     }
   }
 
