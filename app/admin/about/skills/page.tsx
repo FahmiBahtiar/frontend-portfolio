@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import useSWR from 'swr';
-import { Code2, Plus, Save, Loader2, X } from 'lucide-react';
+import { Code2, Plus, Save, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
 import { DataTable, type Column } from '@/components/admin/DataTable';
 import { DeleteDialog } from '@/components/admin/DeleteDialog';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -75,12 +76,13 @@ export default function SkillsPage() {
       const response = await fetch(`/api/admin/about/skills/${deleteId}`, { method: 'DELETE' });
       if (response.ok) {
         await mutate(skills.filter(s => (s.id || s._id) !== deleteId), false);
+        toast.success('Skill deleted');
       } else {
-        alert('Failed to delete skill');
+        toast.error('Failed to delete skill');
       }
     } catch (err) {
       console.error(err);
-      alert('Failed to delete skill');
+      toast.error('Failed to delete skill');
     } finally {
       setDeleteId(null);
     }
@@ -114,9 +116,10 @@ export default function SkillsPage() {
 
       await mutate();
       resetForm();
+      toast.success(editingId ? 'Skill updated' : 'Skill created');
     } catch (err) {
       console.error(err);
-      alert('Failed to save skill');
+      toast.error('Failed to save skill');
     } finally {
       setSaving(false);
     }
@@ -128,7 +131,7 @@ export default function SkillsPage() {
       category: 'Frontend',
       proficiency: 50,
       icon: '',
-      color: '#06b6d4',
+      color: '#0891b2',
       order: 0,
     });
     setEditingId(null);
@@ -139,20 +142,22 @@ export default function SkillsPage() {
     {
       key: 'icon',
       label: 'Icon',
-      render: (skill: Skill) => (
-        <span className="text-2xl">{skill.icon || '💻'}</span>
+      render: () => (
+        <div className="w-8 h-8 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-[#0891b2]">
+          <Code2 className="w-4 h-4" strokeWidth={1.5} />
+        </div>
       ),
     },
     {
       key: 'name',
       label: 'Name',
-      render: (skill: Skill) => <span className="text-[#0c282d] font-medium">{skill.name}</span>,
+      render: (skill: Skill) => <span className="text-slate-900 font-medium">{skill.name}</span>,
     },
     {
       key: 'category',
       label: 'Category',
       render: (skill: Skill) => (
-        <span className="px-2.5 py-0.5 rounded-full bg-white border border-[#B9E7E6] text-[#1e4a52] text-xs font-medium">
+        <span className="px-2.5 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-slate-700 text-xs font-medium">
           {skill.category}
         </span>
       ),
@@ -162,16 +167,16 @@ export default function SkillsPage() {
       label: 'Proficiency',
       render: (skill: Skill) => (
         <div className="flex items-center gap-3 w-full max-w-[200px]">
-          <div className="flex-1 h-2 bg-white/10 rounded-full overflow-hidden">
-            <div 
-              className="h-full rounded-full transition-all"
-              style={{ 
+          <div className="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden">
+            <div
+              className="h-full rounded-full transition-[width]"
+              style={{
                 width: `${skill.proficiency}%`,
-                backgroundColor: skill.color 
+                backgroundColor: skill.color || '#0891b2',
               }}
             />
           </div>
-          <span className="text-[#1e4a52] text-sm font-medium w-12 text-right">
+          <span className="text-slate-700 text-xs font-mono tabular-nums w-10 text-right">
             {skill.proficiency}%
           </span>
         </div>
@@ -181,9 +186,9 @@ export default function SkillsPage() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-4">
-        <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
-        <p className="text-sm text-muted-foreground animate-pulse">Loading skills...</p>
+      <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-3">
+        <Loader2 className="w-8 h-8 animate-spin text-[#0891b2]" />
+        <p className="text-sm text-slate-500">Loading skills</p>
       </div>
     );
   }
@@ -191,7 +196,7 @@ export default function SkillsPage() {
   if (error) {
     return (
       <div className="flex items-center justify-center py-12">
-        <div className="text-red-400">Failed to load skills.</div>
+        <div className="text-red-700 text-sm">Failed to load skills</div>
       </div>
     );
   }
@@ -200,17 +205,17 @@ export default function SkillsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-[#E2F4F3] border border-[#B9E7E6] flex items-center justify-center shadow-sm">
-            <Code2 className="w-6 h-6 text-[#0891b2]" />
+          <div className="w-11 h-11 rounded-xl bg-white border border-slate-200 flex items-center justify-center">
+            <Code2 className="w-5 h-5 text-[#0891b2]" strokeWidth={1.5} />
           </div>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-[#0c282d]">Skills</h1>
-            <p className="text-sm text-[#527d85] font-medium">Manage your technical skills and proficiencies</p>
+            <h1 className="text-2xl font-medium tracking-tight text-slate-900">Skills</h1>
+            <p className="text-sm text-slate-500">Manage your technical skills and proficiencies</p>
           </div>
         </div>
 
-        <Button onClick={() => setIsFormOpen(true)} className="bg-[#6FD4E1] hover:bg-[#B9E7E6] text-[#0c282d] font-bold shadow-sm">
-          <Plus className="w-4 h-4 mr-2" /> Add Skill
+        <Button onClick={() => setIsFormOpen(true)} className="bg-[#0891b2] hover:bg-[#0e7490] text-white font-medium">
+          <Plus className="w-4 h-4 mr-2" strokeWidth={1.5} /> Add skill
         </Button>
       </div>
 
@@ -218,11 +223,12 @@ export default function SkillsPage() {
         {categories.map((cat) => (
           <button
             key={cat}
+            type="button"
             onClick={() => setFilterCategory(cat)}
-            className={`px-4 py-2 rounded-xl text-sm font-bold transition-all ${
+            className={`px-3.5 h-9 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
               filterCategory === cat
-                ? 'bg-[#6FD4E1] text-[#0c282d] shadow-sm'
-                : 'bg-white border border-[#B9E7E6] text-[#527d85] hover:bg-[#E2F4F3] hover:text-[#0c282d]'
+                ? 'bg-slate-900 text-white'
+                : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900'
             }`}
           >
             {cat}
@@ -232,21 +238,21 @@ export default function SkillsPage() {
 
       <AnimatePresence>
         {isFormOpen && (
-          <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
-            <Card className="bg-white border border-[#B9E7E6] shadow-sm text-[#0c282d]">
-              <CardHeader className="border-b border-[#B9E7E6] pb-4">
-                <CardTitle className="text-lg">{editingId ? 'Edit Skill' : 'Add New Skill'}</CardTitle>
+          <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.18 }}>
+            <Card className="bg-white border border-slate-200 shadow-none text-slate-900">
+              <CardHeader className="border-b border-slate-200 pb-4">
+                <CardTitle className="text-base font-medium">{editingId ? 'Edit skill' : 'Add new skill'}</CardTitle>
               </CardHeader>
               <CardContent className="pt-6">
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label>Skill Name</Label>
+                      <Label>Skill name</Label>
                       <Input
                         type="text"
                         value={formData.name}
                         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                        className="bg-white border border-[#B9E7E6]"
+                        className="border-slate-200"
                         placeholder="React"
                         required
                       />
@@ -257,28 +263,28 @@ export default function SkillsPage() {
                       <select
                         value={formData.category}
                         onChange={(e) => setFormData({ ...formData, category: e.target.value as Skill['category'] })}
-                        className="w-full h-10 px-3 py-2 rounded-md bg-white border border-[#B9E7E6] text-sm text-[#0c282d] focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                        className="w-full h-10 px-3 py-2 rounded-lg bg-white border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-[#0891b2]"
                         required
                       >
-                        <option value="Frontend" className="bg-white text-[#0c282d]">Frontend</option>
-                        <option value="Backend" className="bg-white text-[#0c282d]">Backend</option>
-                        <option value="Database" className="bg-white text-[#0c282d]">Database</option>
-                        <option value="DevOps" className="bg-white text-[#0c282d]">DevOps</option>
-                        <option value="Tools" className="bg-white text-[#0c282d]">Tools</option>
-                        <option value="Other" className="bg-white text-[#0c282d]">Other</option>
+                        <option value="Frontend">Frontend</option>
+                        <option value="Backend">Backend</option>
+                        <option value="Database">Database</option>
+                        <option value="DevOps">DevOps</option>
+                        <option value="Tools">Tools</option>
+                        <option value="Other">Other</option>
                       </select>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div className="space-y-2">
-                      <Label>Icon (Emoji)</Label>
+                      <Label>Icon (Lucide name)</Label>
                       <Input
                         type="text"
                         value={formData.icon}
                         onChange={(e) => setFormData({ ...formData, icon: e.target.value })}
-                        className="bg-white border border-[#B9E7E6] text-xl text-center"
-                        placeholder="⚛️"
+                        className="border-slate-200"
+                        placeholder="Code2"
                       />
                     </div>
 
@@ -289,21 +295,21 @@ export default function SkillsPage() {
                           type="color"
                           value={formData.color}
                           onChange={(e) => setFormData({ ...formData, color: e.target.value })}
-                          className="w-12 h-10 px-1 py-1 bg-white border border-[#B9E7E6] cursor-pointer"
+                          className="w-12 h-10 px-1 py-1 border-slate-200 cursor-pointer"
                           required
                         />
                         <Input
                           type="text"
                           value={formData.color}
                           onChange={(e) => setFormData({ ...formData, color: e.target.value })}
-                          className="flex-1 bg-white border border-[#B9E7E6] uppercase"
-                          placeholder="#06b6d4"
+                          className="flex-1 border-slate-200 uppercase font-mono"
+                          placeholder="#0891b2"
                         />
                       </div>
                     </div>
 
                     <div className="space-y-2">
-                      <Label>Proficiency: {formData.proficiency}%</Label>
+                      <Label className="tabular-nums">Proficiency: {formData.proficiency}%</Label>
                       <div className="pt-2">
                         <input
                           type="range"
@@ -311,7 +317,7 @@ export default function SkillsPage() {
                           max="100"
                           value={formData.proficiency}
                           onChange={(e) => setFormData({ ...formData, proficiency: Number(e.target.value) })}
-                          className="w-full"
+                          className="w-full accent-[#0891b2]"
                           required
                         />
                       </div>
@@ -319,11 +325,11 @@ export default function SkillsPage() {
                   </div>
 
                   <div className="flex justify-end gap-3 pt-4">
-                    <Button type="button" variant="ghost" onClick={resetForm} className="text-[#527d85] hover:text-[#0c282d] hover:bg-[#E2F4F3] font-bold">
+                    <Button type="button" variant="ghost" onClick={resetForm}>
                       Cancel
                     </Button>
-                    <Button type="submit" disabled={saving} className="bg-[#6FD4E1] hover:bg-[#B9E7E6] text-[#0c282d] font-bold shadow-sm">
-                      {saving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
+                    <Button type="submit" disabled={saving} className="bg-[#0891b2] hover:bg-[#0e7490] text-white font-medium">
+                      {saving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" strokeWidth={1.5} />}
                       {editingId ? 'Update' : 'Create'}
                     </Button>
                   </div>
@@ -338,27 +344,23 @@ export default function SkillsPage() {
         {categories.filter(c => c !== 'All').map((cat) => {
           const count = skills.filter(s => s.category === cat).length;
           return (
-            <Card key={cat} className="bg-white border border-[#B9E7E6] shadow-sm text-[#0c282d]">
+            <Card key={cat} className="bg-white border border-slate-200 shadow-none text-slate-900">
               <CardContent className="p-4 flex flex-col items-center justify-center text-center h-full">
-                <p className="text-muted-foreground text-sm mb-1">{cat}</p>
-                <p className="text-2xl font-bold text-[#0c282d]">{count}</p>
+                <p className="text-slate-500 text-xs mb-1">{cat}</p>
+                <p className="text-2xl font-medium tabular-nums text-slate-900">{count}</p>
               </CardContent>
             </Card>
           );
         })}
       </div>
 
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-        <div className="bg-white border border-[#B9E7E6] shadow-sm text-[#0c282d] rounded-2xl p-6">
-          <DataTable
-            data={filteredSkills}
-            columns={columns}
-            onEdit={handleEdit}
-            onDelete={(skill) => setDeleteId(skill.id || skill._id || null)}
-            emptyMessage="No skills found."
-          />
-        </div>
-      </motion.div>
+      <DataTable
+        data={filteredSkills}
+        columns={columns}
+        onEdit={handleEdit}
+        onDelete={(skill) => setDeleteId(skill.id || skill._id || null)}
+        emptyMessage="No skills found"
+      />
 
       <DeleteDialog
         isOpen={!!deleteId}

@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { motion } from 'motion/react';
 import useSWR from 'swr';
 import {
   BookOpen,
@@ -11,11 +10,10 @@ import {
   Trash2,
   ExternalLink,
   FileText,
-  Sparkles,
-  Users,
   Star,
   X,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { EducationService } from '@/lib/services/education';
 import type { Publication } from '@/lib/types/admin';
 import { DeleteDialog } from '@/components/admin/DeleteDialog';
@@ -51,7 +49,7 @@ interface PublicationFormData {
 
 const INITIAL_FORM: PublicationFormData = {
   title: '',
-  authors: 'Fahmi Bahtiar Adi Nugroho',
+  authors: '',
   journal: '',
   volumeIssue: '',
   pages: '',
@@ -61,13 +59,13 @@ const INITIAL_FORM: PublicationFormData = {
   url: '',
   pdfUrl: '',
   publisher: '',
-  accreditation: 'SINTA 2 Accredited',
+  accreditation: '',
   abstract: '',
-  accuracy: '97.29%',
-  inferenceTime: '0.029s',
-  datasetSamples: '11,055 URLs',
-  featuresAnalyzed: '29 Features',
-  tags: 'Cybersecurity, Machine Learning, Random Forest, Phishing Detection',
+  accuracy: '',
+  inferenceTime: '',
+  datasetSamples: '',
+  featuresAnalyzed: '',
+  tags: '',
   isFeatured: true,
   order: 0,
 };
@@ -125,7 +123,7 @@ export default function PublicationsAdminPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.title.trim() || !formData.journal.trim()) {
-      alert('Judul paper dan nama jurnal wajib diisi!');
+      toast.error('Paper title and journal name are required');
       return;
     }
 
@@ -200,13 +198,14 @@ export default function PublicationsAdminPage() {
         handleReset();
 
         await EducationService.updatePublication(editingId, payload);
+        toast.success('Publication updated');
       } else {
         const newPub = await EducationService.createPublication(payload);
         mutate([...publications, newPub], false);
         handleReset();
+        toast.success('Publication created');
       }
 
-      // Signal public page to revalidate via storage event
       if (typeof window !== 'undefined') {
         window.localStorage.setItem('publications_updated', Date.now().toString());
       }
@@ -214,7 +213,7 @@ export default function PublicationsAdminPage() {
       mutate();
     } catch (err: unknown) {
       console.error('Error saving publication:', err);
-      alert('Gagal menyimpan data publikasi. Silakan periksa kembali.');
+      toast.error('Failed to save publication');
       mutate();
     } finally {
       setSaving(false);
@@ -233,38 +232,36 @@ export default function PublicationsAdminPage() {
         window.localStorage.setItem('publications_updated', Date.now().toString());
       }
       mutate();
+      toast.success('Publication deleted');
     } catch (err) {
       console.error('Error deleting publication:', err);
-      alert('Gagal menghapus publikasi.');
+      toast.error('Failed to delete publication');
       mutate();
     }
   };
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-4">
+      <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-3">
         <Loader2 className="w-8 h-8 animate-spin text-[#0891b2]" />
-        <p className="text-sm text-[#527d85] font-medium animate-pulse">
-          Memuat daftar publikasi ilmiah...
-        </p>
+        <p className="text-sm text-slate-500">Loading publications</p>
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
-      {/* Page Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-white border border-[#B9E7E6] flex items-center justify-center text-[#0891b2] shadow-sm">
-            <BookOpen className="w-6 h-6 text-[#0891b2]" />
+          <div className="w-11 h-11 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-[#0891b2]">
+            <BookOpen className="w-5 h-5" strokeWidth={1.5} />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-[#0c282d] tracking-tight">
-              Publications & Research
+            <h1 className="text-2xl font-medium text-slate-900 tracking-tight">
+              Publications & research
             </h1>
-            <p className="text-sm text-[#527d85]">
-              Kelola jurnal ilmiah, artikel penelitian, dan konferensi akademik
+            <p className="text-sm text-slate-500">
+              Manage peer-reviewed journals, research papers, and conference articles
             </p>
           </div>
         </div>
@@ -279,327 +276,298 @@ export default function PublicationsAdminPage() {
               setIsFormOpen(true);
             }
           }}
-          className="bg-[#6FD4E1] hover:bg-[#B9E7E6] text-[#0c282d] font-bold shadow-sm"
+          className="bg-[#0891b2] hover:bg-[#0e7490] text-white font-medium"
         >
           {isFormOpen ? (
             <>
-              <X className="w-4 h-4 mr-2" />
-              Tutup Form
+              <X className="w-4 h-4 mr-2" strokeWidth={1.5} />
+              Close form
             </>
           ) : (
             <>
-              <Plus className="w-4 h-4 mr-2" />
-              Tambah Publikasi
+              <Plus className="w-4 h-4 mr-2" strokeWidth={1.5} />
+              Add publication
             </>
           )}
         </Button>
       </div>
 
-      {/* Form Drawer / Panel */}
       {isFormOpen && (
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-        >
-          <Card className="bg-white border border-[#B9E7E6] shadow-sm text-[#0c282d]">
-            <CardHeader className="border-b border-[#B9E7E6] pb-4">
-              <CardTitle className="text-lg text-[#0c282d] font-bold">
-                {editingId ? 'Edit Scientific Publication' : 'Tambah Publikasi Ilmiah Baru'}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-6">
-              <form onSubmit={handleSubmit} className="space-y-4">
-                {/* Title */}
+        <Card className="bg-white border border-slate-200 shadow-none text-slate-900">
+          <CardHeader className="border-b border-slate-200 pb-4">
+            <CardTitle className="text-base font-medium">
+              {editingId ? 'Edit scientific publication' : 'Add scientific publication'}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="pt-6">
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="space-y-2">
+                <Label>Paper title</Label>
+                <Input
+                  type="text"
+                  value={formData.title}
+                  onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                  placeholder="Paper title"
+                  className="border-slate-200"
+                  required
+                />
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label className="text-[#0c282d] font-bold">Judul Paper / Publikasi</Label>
+                  <Label>Authors (comma separated)</Label>
                   <Input
                     type="text"
-                    value={formData.title}
-                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                    placeholder="A Comparative Analysis of P-Value and Mutual Information..."
-                    className="bg-white border border-[#B9E7E6] text-[#0c282d] font-medium"
+                    value={formData.authors}
+                    onChange={(e) => setFormData({ ...formData, authors: e.target.value })}
+                    placeholder="Author 1, Author 2"
+                    className="border-slate-200"
                     required
                   />
                 </div>
 
-                {/* Authors & Journal */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label className="text-[#0c282d] font-bold">
-                      Penulis (Pisahkan dengan koma)
-                    </Label>
-                    <Input
-                      type="text"
-                      value={formData.authors}
-                      onChange={(e) => setFormData({ ...formData, authors: e.target.value })}
-                      placeholder="Fahmi Bahtiar Adi Nugroho, Co-Author 1, Co-Author 2"
-                      className="bg-white border border-[#B9E7E6] text-[#0c282d] font-medium"
-                      required
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label className="text-[#0c282d] font-bold">Nama Jurnal / Konferensi</Label>
-                    <Input
-                      type="text"
-                      value={formData.journal}
-                      onChange={(e) => setFormData({ ...formData, journal: e.target.value })}
-                      placeholder="Jurnal Nasional Teknologi dan Sistem Informasi (TEKNOSI)"
-                      className="bg-white border border-[#B9E7E6] text-[#0c282d] font-medium"
-                      required
-                    />
-                  </div>
-                </div>
-
-                {/* Volume, Pages, Year, Accreditation */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-                  <div className="space-y-2">
-                    <Label className="text-[#0c282d] font-bold">Volume / Issue</Label>
-                    <Input
-                      type="text"
-                      value={formData.volumeIssue}
-                      onChange={(e) => setFormData({ ...formData, volumeIssue: e.target.value })}
-                      placeholder="Vol. 11 No. 03 (2025)"
-                      className="bg-white border border-[#B9E7E6] text-[#0c282d] font-medium"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label className="text-[#0c282d] font-bold">Halaman (Pages)</Label>
-                    <Input
-                      type="text"
-                      value={formData.pages}
-                      onChange={(e) => setFormData({ ...formData, pages: e.target.value })}
-                      placeholder="377–386"
-                      className="bg-white border border-[#B9E7E6] text-[#0c282d] font-medium"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label className="text-[#0c282d] font-bold">Tahun Terbit</Label>
-                    <Input
-                      type="number"
-                      value={formData.year}
-                      onChange={(e) => setFormData({ ...formData, year: Number(e.target.value) })}
-                      placeholder="2025"
-                      className="bg-white border border-[#B9E7E6] text-[#0c282d] font-medium"
-                      required
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label className="text-[#0c282d] font-bold">Akreditasi / Index</Label>
-                    <Input
-                      type="text"
-                      value={formData.accreditation}
-                      onChange={(e) => setFormData({ ...formData, accreditation: e.target.value })}
-                      placeholder="SINTA 2 Accredited / Scopus"
-                      className="bg-white border border-[#B9E7E6] text-[#0c282d] font-medium"
-                    />
-                  </div>
-                </div>
-
-                {/* DOI, Link Web, Link PDF */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div className="space-y-2">
-                    <Label className="text-[#0c282d] font-bold">DOI</Label>
-                    <Input
-                      type="text"
-                      value={formData.doi}
-                      onChange={(e) => setFormData({ ...formData, doi: e.target.value })}
-                      placeholder="10.25077/TEKNOSI.v11i3.2025.377-386"
-                      className="bg-white border border-[#B9E7E6] text-[#0c282d] font-medium"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label className="text-[#0c282d] font-bold">Link Landing Page / URL</Label>
-                    <Input
-                      type="url"
-                      value={formData.url}
-                      onChange={(e) => setFormData({ ...formData, url: e.target.value })}
-                      placeholder="https://teknosi.fti.unand.ac.id/..."
-                      className="bg-white border border-[#B9E7E6] text-[#0c282d] font-medium"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label className="text-[#0c282d] font-bold">Link Unduh PDF Langsung</Label>
-                    <Input
-                      type="url"
-                      value={formData.pdfUrl}
-                      onChange={(e) => setFormData({ ...formData, pdfUrl: e.target.value })}
-                      placeholder="https://.../article/download/..."
-                      className="bg-white border border-[#B9E7E6] text-[#0c282d] font-medium"
-                    />
-                  </div>
-                </div>
-
-                {/* Research Performance Metrics */}
-                <div className="p-4 rounded-xl bg-[#E2F4F3]/40 border border-[#B9E7E6] space-y-3">
-                  <Label className="text-[#0c282d] font-bold block">
-                    Statistik Performa Riset (Key Metrics HUD)
-                  </Label>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div className="space-y-1">
-                      <span className="text-xs text-[#527d85] font-semibold">Akurasi</span>
-                      <Input
-                        type="text"
-                        value={formData.accuracy}
-                        onChange={(e) => setFormData({ ...formData, accuracy: e.target.value })}
-                        placeholder="97.29%"
-                        className="bg-white border border-[#B9E7E6] text-[#0c282d] font-medium h-9 text-xs"
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <span className="text-xs text-[#527d85] font-semibold">Inferensi Waktu</span>
-                      <Input
-                        type="text"
-                        value={formData.inferenceTime}
-                        onChange={(e) => setFormData({ ...formData, inferenceTime: e.target.value })}
-                        placeholder="0.029s"
-                        className="bg-white border border-[#B9E7E6] text-[#0c282d] font-medium h-9 text-xs"
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <span className="text-xs text-[#527d85] font-semibold">Ukuran Dataset</span>
-                      <Input
-                        type="text"
-                        value={formData.datasetSamples}
-                        onChange={(e) => setFormData({ ...formData, datasetSamples: e.target.value })}
-                        placeholder="11,055 URLs"
-                        className="bg-white border border-[#B9E7E6] text-[#0c282d] font-medium h-9 text-xs"
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <span className="text-xs text-[#527d85] font-semibold">Fitur Terbaik</span>
-                      <Input
-                        type="text"
-                        value={formData.featuresAnalyzed}
-                        onChange={(e) => setFormData({ ...formData, featuresAnalyzed: e.target.value })}
-                        placeholder="29 Features"
-                        className="bg-white border border-[#B9E7E6] text-[#0c282d] font-medium h-9 text-xs"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Abstract */}
                 <div className="space-y-2">
-                  <Label className="text-[#0c282d] font-bold">Abstrak / Ringkasan Paper</Label>
-                  <Textarea
-                    value={formData.abstract}
-                    onChange={(e) => setFormData({ ...formData, abstract: e.target.value })}
-                    rows={4}
-                    placeholder="Ringkasan singkat temuan riset dan metodologi..."
-                    className="bg-white border border-[#B9E7E6] text-[#0c282d] font-medium"
+                  <Label>Journal / conference name</Label>
+                  <Input
+                    type="text"
+                    value={formData.journal}
+                    onChange={(e) => setFormData({ ...formData, journal: e.target.value })}
+                    placeholder="Journal name"
+                    className="border-slate-200"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+                <div className="space-y-2">
+                  <Label>Volume / issue</Label>
+                  <Input
+                    type="text"
+                    value={formData.volumeIssue}
+                    onChange={(e) => setFormData({ ...formData, volumeIssue: e.target.value })}
+                    placeholder="Vol. 11 No. 03"
+                    className="border-slate-200"
                   />
                 </div>
 
-                {/* Tags & Options */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label className="text-[#0c282d] font-bold">
-                      Tags / Topik (Pisahkan koma)
-                    </Label>
+                <div className="space-y-2">
+                  <Label>Pages</Label>
+                  <Input
+                    type="text"
+                    value={formData.pages}
+                    onChange={(e) => setFormData({ ...formData, pages: e.target.value })}
+                    placeholder="377-386"
+                    className="border-slate-200"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Year</Label>
+                  <Input
+                    type="number"
+                    value={formData.year}
+                    onChange={(e) => setFormData({ ...formData, year: Number(e.target.value) })}
+                    placeholder="2025"
+                    className="border-slate-200"
+                    required
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Accreditation / index</Label>
+                  <Input
+                    type="text"
+                    value={formData.accreditation}
+                    onChange={(e) => setFormData({ ...formData, accreditation: e.target.value })}
+                    placeholder="SINTA 2 / Scopus"
+                    className="border-slate-200"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="space-y-2">
+                  <Label>DOI</Label>
+                  <Input
+                    type="text"
+                    value={formData.doi}
+                    onChange={(e) => setFormData({ ...formData, doi: e.target.value })}
+                    placeholder="10.xxxx/..."
+                    className="border-slate-200"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Article URL</Label>
+                  <Input
+                    type="url"
+                    value={formData.url}
+                    onChange={(e) => setFormData({ ...formData, url: e.target.value })}
+                    placeholder="https://..."
+                    className="border-slate-200"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Direct PDF URL</Label>
+                  <Input
+                    type="url"
+                    value={formData.pdfUrl}
+                    onChange={(e) => setFormData({ ...formData, pdfUrl: e.target.value })}
+                    placeholder="https://.../download"
+                    className="border-slate-200"
+                  />
+                </div>
+              </div>
+
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                <Label className="block">Research performance metrics</Label>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div className="space-y-1">
+                    <span className="text-xs text-slate-500">Accuracy</span>
                     <Input
                       type="text"
-                      value={formData.tags}
-                      onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
-                      placeholder="Cybersecurity, Random Forest, Machine Learning"
-                      className="bg-white border border-[#B9E7E6] text-[#0c282d] font-medium"
+                      value={formData.accuracy}
+                      onChange={(e) => setFormData({ ...formData, accuracy: e.target.value })}
+                      placeholder="97.29%"
+                      className="border-slate-200 h-9 text-xs"
                     />
                   </div>
-
-                  <div className="flex items-center space-x-3 pt-6">
-                    <Checkbox
-                      id="isFeatured"
-                      checked={formData.isFeatured}
-                      onCheckedChange={(c) => setFormData({ ...formData, isFeatured: !!c })}
-                      className="border-[#B9E7E6] data-[state=checked]:bg-[#6FD4E1] data-[state=checked]:text-[#0c282d]"
+                  <div className="space-y-1">
+                    <span className="text-xs text-slate-500">Inference time</span>
+                    <Input
+                      type="text"
+                      value={formData.inferenceTime}
+                      onChange={(e) => setFormData({ ...formData, inferenceTime: e.target.value })}
+                      placeholder="0.029s"
+                      className="border-slate-200 h-9 text-xs"
                     />
-                    <label
-                      htmlFor="isFeatured"
-                      className="text-sm font-bold text-[#0c282d] flex items-center gap-2 cursor-pointer"
-                    >
-                      <Star
-                        className={`w-4 h-4 ${
-                          formData.isFeatured
-                            ? 'text-amber-500 fill-amber-500'
-                            : 'text-[#527d85]'
-                        }`}
-                      />
-                      Sorot Publikasi Ini (Featured / Pinned)
-                    </label>
+                  </div>
+                  <div className="space-y-1">
+                    <span className="text-xs text-slate-500">Dataset size</span>
+                    <Input
+                      type="text"
+                      value={formData.datasetSamples}
+                      onChange={(e) => setFormData({ ...formData, datasetSamples: e.target.value })}
+                      placeholder="11,055 URLs"
+                      className="border-slate-200 h-9 text-xs"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <span className="text-xs text-slate-500">Features analyzed</span>
+                    <Input
+                      type="text"
+                      value={formData.featuresAnalyzed}
+                      onChange={(e) => setFormData({ ...formData, featuresAnalyzed: e.target.value })}
+                      placeholder="29 features"
+                      className="border-slate-200 h-9 text-xs"
+                    />
                   </div>
                 </div>
+              </div>
 
-                {/* Actions */}
-                <div className="flex justify-end gap-3 pt-4">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={handleReset}
-                    className="text-[#527d85] hover:text-[#0c282d] hover:bg-[#E2F4F3] font-bold"
-                  >
-                    Batal
-                  </Button>
-                  <Button
-                    type="submit"
-                    disabled={saving}
-                    className="bg-[#6FD4E1] hover:bg-[#B9E7E6] text-[#0c282d] font-bold shadow-sm"
-                  >
-                    {saving ? (
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    ) : (
-                      <Save className="w-4 h-4 mr-2" />
-                    )}
-                    {editingId ? 'Simpan Perubahan' : 'Terbitkan Publikasi'}
-                  </Button>
+              <div className="space-y-2">
+                <Label>Abstract</Label>
+                <Textarea
+                  value={formData.abstract}
+                  onChange={(e) => setFormData({ ...formData, abstract: e.target.value })}
+                  rows={4}
+                  placeholder="Summary of research findings and methodology"
+                  className="border-slate-200"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Tags (comma separated)</Label>
+                  <Input
+                    type="text"
+                    value={formData.tags}
+                    onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
+                    placeholder="Cybersecurity, Machine Learning"
+                    className="border-slate-200"
+                  />
                 </div>
-              </form>
-            </CardContent>
-          </Card>
-        </motion.div>
+
+                <div className="flex items-center space-x-3 pt-6">
+                  <Checkbox
+                    id="isFeatured"
+                    checked={formData.isFeatured}
+                    onCheckedChange={(c) => setFormData({ ...formData, isFeatured: !!c })}
+                    className="border-slate-300 data-[state=checked]:bg-[#0891b2] data-[state=checked]:text-white"
+                  />
+                  <label
+                    htmlFor="isFeatured"
+                    className="text-sm font-medium text-slate-900 flex items-center gap-2 cursor-pointer"
+                  >
+                    <Star
+                      className={`w-4 h-4 ${
+                        formData.isFeatured
+                          ? 'text-amber-500 fill-amber-500'
+                          : 'text-slate-400'
+                      }`}
+                      strokeWidth={1.5}
+                    />
+                    Featured publication
+                  </label>
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-3 pt-4">
+                <Button type="button" variant="ghost" onClick={handleReset}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={saving} className="bg-[#0891b2] hover:bg-[#0e7490] text-white font-medium">
+                  {saving ? (
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  ) : (
+                    <Save className="w-4 h-4 mr-2" strokeWidth={1.5} />
+                  )}
+                  {editingId ? 'Save changes' : 'Publish'}
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
       )}
 
-      {/* Publications List */}
       <div className="space-y-4">
         {publications.map((pub) => (
           <Card
             key={pub.id}
-            className="border border-[#B9E7E6] bg-white shadow-sm hover:border-[#6FD4E1] transition-all rounded-2xl overflow-hidden"
+            className="border border-slate-200 bg-white shadow-none hover:border-slate-300 transition-colors rounded-xl overflow-hidden"
           >
             <div className="p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div className="flex-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-2 mb-2">
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold font-mono uppercase bg-[#E2F4F3] border border-[#6FD4E1] text-[#0891b2]">
-                    Peer-Reviewed Journal
+                  <span className="px-2.5 py-0.5 rounded-md text-xs font-mono bg-cyan-50 border border-cyan-200 text-[#0e7490]">
+                    Peer-reviewed journal
                   </span>
                   {pub.accreditation && (
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold font-mono uppercase bg-emerald-50 border border-emerald-200 text-emerald-800">
+                    <span className="px-2.5 py-0.5 rounded-md text-xs font-mono bg-emerald-50 border border-emerald-200 text-emerald-800">
                       {pub.accreditation}
                     </span>
                   )}
                   {pub.isFeatured && (
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold font-mono uppercase bg-amber-50 border border-amber-300 text-amber-800 flex items-center gap-1">
+                    <span className="px-2.5 py-0.5 rounded-md text-xs font-mono bg-amber-50 border border-amber-200 text-amber-800 flex items-center gap-1">
                       <Star className="w-3 h-3 fill-amber-500 text-amber-500" />
                       Featured
                     </span>
                   )}
-                  <span className="text-xs font-mono font-bold text-[#527d85]">
+                  <span className="text-xs font-mono tabular-nums text-slate-500">
                     {pub.year}
                   </span>
                 </div>
 
-                <h3 className="text-base sm:text-lg font-bold text-[#0c282d] mb-1.5 leading-snug">
+                <h3 className="text-base sm:text-lg font-medium text-slate-900 mb-1.5 leading-snug">
                   {pub.title}
                 </h3>
 
-                <p className="text-xs text-[#527d85] mb-3">
-                  <span className="font-semibold text-[#0c282d]">Penulis:</span>{' '}
-                  {pub.authors?.join(', ')} •{' '}
-                  <span className="italic font-medium text-[#0c282d]">{pub.journal}</span>
+                <p className="text-xs text-slate-600 mb-3">
+                  <span className="font-medium text-slate-900">Authors:</span>{' '}
+                  {pub.authors?.join(', ')} ·{' '}
+                  <span className="font-medium text-slate-900">{pub.journal}</span>
                   {pub.volumeIssue ? ` (${pub.volumeIssue})` : ''}
                 </p>
 
@@ -608,7 +576,7 @@ export default function PublicationsAdminPage() {
                     {Object.entries(pub.metrics).map(([k, v], idx) => (
                       <span
                         key={idx}
-                        className="px-2 py-0.5 rounded-md bg-[#E2F4F3] border border-[#B9E7E6] text-[11px] font-mono font-bold text-[#0891b2]"
+                        className="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-xs font-mono tabular-nums text-slate-700"
                       >
                         {k.replace(/_/g, ' ')}: {v}
                       </span>
@@ -622,9 +590,9 @@ export default function PublicationsAdminPage() {
                       href={pub.doi.startsWith('http') ? pub.doi : `https://doi.org/${pub.doi}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-[#0891b2] hover:underline flex items-center gap-1 font-semibold"
+                      className="text-[#0891b2] hover:underline flex items-center gap-1 font-medium"
                     >
-                      DOI: {pub.doi} <ExternalLink className="w-3 h-3" />
+                      DOI: {pub.doi} <ExternalLink className="w-3 h-3" strokeWidth={1.5} />
                     </a>
                   )}
                   {pub.pdfUrl && (
@@ -632,9 +600,9 @@ export default function PublicationsAdminPage() {
                       href={pub.pdfUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-[#0891b2] hover:underline flex items-center gap-1 font-semibold"
+                      className="text-[#0891b2] hover:underline flex items-center gap-1 font-medium"
                     >
-                      Download PDF <FileText className="w-3 h-3" />
+                      Download PDF <FileText className="w-3 h-3" strokeWidth={1.5} />
                     </a>
                   )}
                 </div>
@@ -645,7 +613,7 @@ export default function PublicationsAdminPage() {
                   variant="ghost"
                   size="sm"
                   onClick={() => handleEdit(pub)}
-                  className="text-[#0891b2] hover:bg-[#E2F4F3] hover:text-[#0c282d] font-bold"
+                  className="text-[#0891b2] hover:bg-slate-100 hover:text-slate-900"
                 >
                   Edit
                 </Button>
@@ -653,9 +621,10 @@ export default function PublicationsAdminPage() {
                   variant="ghost"
                   size="sm"
                   onClick={() => setDeleteTarget(pub)}
-                  className="text-red-600 hover:bg-red-50 hover:text-red-700 font-bold"
+                  className="text-red-600 hover:bg-red-50 hover:text-red-700"
+                  aria-label="Delete publication"
                 >
-                  <Trash2 className="w-4 h-4" />
+                  <Trash2 className="w-4 h-4" strokeWidth={1.5} />
                 </Button>
               </div>
             </div>
@@ -663,20 +632,19 @@ export default function PublicationsAdminPage() {
         ))}
 
         {publications.length === 0 && (
-          <div className="text-center py-12 bg-white rounded-2xl border border-[#B9E7E6]">
-            <BookOpen className="w-12 h-12 text-[#B9E7E6] mx-auto mb-3" />
-            <p className="text-sm text-[#527d85] font-medium">
-              Belum ada publikasi ilmiah yang terdaftar.
+          <div className="text-center py-12 bg-white rounded-xl border border-slate-200">
+            <BookOpen className="w-10 h-10 text-slate-300 mx-auto mb-3" strokeWidth={1.5} />
+            <p className="text-sm text-slate-500">
+              No scientific publications registered yet
             </p>
           </div>
         )}
       </div>
 
-      {/* Delete Confirmation Dialog */}
       <DeleteDialog
         isOpen={Boolean(deleteTarget)}
-        title="Hapus Publikasi Ilmiah"
-        description={`Apakah Anda yakin ingin menghapus paper "${deleteTarget?.title}"? Tindakan ini tidak dapat dibatalkan.`}
+        title="Delete publication"
+        description={`Are you sure you want to delete "${deleteTarget?.title}"? This action cannot be undone.`}
         onConfirm={handleDelete}
         onClose={() => setDeleteTarget(null)}
       />

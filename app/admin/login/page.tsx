@@ -41,27 +41,29 @@ function ErrorAlert() {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: -20 }}
+      initial={{ opacity: 0, y: -12 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -20 }}
+      exit={{ opacity: 0, y: -12 }}
       className="fixed top-4 left-1/2 -translate-x-1/2 w-full max-w-md z-50 px-4"
     >
-      <div className="bg-red-500/10 backdrop-blur-xl border border-red-500/20 rounded-xl p-4 shadow-2xl">
+      <div className="bg-red-50 border border-red-200 rounded-xl p-4 shadow-md">
         <div className="flex items-start gap-3">
-          <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
+          <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" strokeWidth={1.5} />
           <div className="flex-1">
-            <p className="text-sm text-red-200 font-medium mb-1">
+            <p className="text-sm text-red-900 font-medium mb-1">
               {getErrorMessage().title}
             </p>
-            <p className="text-xs text-red-200/70">
+            <p className="text-xs text-red-700 leading-relaxed">
               {getErrorMessage().message}
             </p>
           </div>
           <button
+            type="button"
             onClick={() => setShowError(false)}
-            className="text-red-400 hover:text-red-300 transition-colors"
+            aria-label="Dismiss error"
+            className="text-red-600 hover:text-red-800 transition-colors cursor-pointer"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" strokeWidth={1.5} />
           </button>
         </div>
       </div>
@@ -74,56 +76,40 @@ export default function LoginPage() {
     await signIn('google', { callbackUrl: '/admin' });
   };
 
-  // Use clean Arctic Ice Light theme for login page
   useEffect(() => {
     document.documentElement.classList.remove('dark');
-    document.body.style.backgroundColor = '#E2F4F3';
+    document.body.style.backgroundColor = '#F5F7FA';
     return () => {
       document.body.style.backgroundColor = '';
     };
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#E2F4F3] flex items-center justify-center p-4">
-      {/* Background Effects */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-1/4 -left-48 w-96 h-96 bg-[#6FD4E1]/15 rounded-full blur-3xl" />
-        <div className="absolute bottom-1/4 -right-48 w-96 h-96 bg-[#B9E7E6]/30 rounded-full blur-3xl" />
-      </div>
-
-      {/* Error Alert */}
+    <div className="min-h-screen bg-[#F5F7FA] flex items-center justify-center p-4">
       <Suspense fallback={null}>
         <ErrorAlert />
       </Suspense>
 
-      {/* Login Card */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="relative w-full max-w-md z-10"
-      >
-        <div className="bg-white/95 backdrop-blur-xl border border-[#B9E7E6] rounded-2xl p-8 shadow-xl text-[#0c282d]">
-          {/* Header */}
+      <div className="w-full max-w-md">
+        <div className="bg-white border border-slate-200 rounded-2xl p-8 shadow-sm text-slate-900">
           <div className="text-center mb-8">
-            <div className="inline-flex items-center justify-center w-16 h-16 rounded-xl bg-[#E2F4F3] mb-4 border border-[#B9E7E6] shadow-sm">
-              <Plane className="w-8 h-8 text-[#0891b2]" />
+            <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-slate-100 mb-4 border border-slate-200">
+              <Plane className="w-5 h-5 text-[#0891b2]" strokeWidth={1.5} />
             </div>
-            <h1 className="text-3xl font-bold text-[#0c282d] mb-2">
-              Admin Portal
+            <h1 className="text-2xl font-medium text-slate-900 mb-1.5">
+              Admin portal
             </h1>
-            <p className="text-[#527d85] font-medium">
+            <p className="text-sm text-slate-600">
               Sign in with your authorized Google account
             </p>
           </div>
 
-          {/* Sign In Button */}
-          <motion.button
+          <button
+            type="button"
             onClick={handleGoogleSignIn}
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-            className="w-full flex items-center justify-center gap-3 px-6 py-4 rounded-xl bg-white hover:bg-slate-50 transition-all border border-[#B9E7E6] shadow-md group"
+            className="w-full flex items-center justify-center gap-3 px-5 h-11 rounded-lg bg-white hover:bg-slate-50 transition-colors border border-slate-300 text-slate-900 font-medium text-sm cursor-pointer"
           >
-            <svg className="w-6 h-6" viewBox="0 0 24 24">
+            <svg className="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true">
               <path
                 fill="#4285F4"
                 d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
@@ -141,33 +127,28 @@ export default function LoginPage() {
                 d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
               />
             </svg>
-            <span className="text-[#0c282d] font-bold">
-              Continue with Google
-            </span>
-          </motion.button>
+            <span>Continue with Google</span>
+          </button>
 
-          {/* Security Notice */}
-          <div className="mt-6 p-4 rounded-xl bg-[#E2F4F3]/60 border border-[#B9E7E6]">
+          <div className="mt-6 p-4 rounded-xl bg-slate-50 border border-slate-200">
             <div className="flex items-start gap-3">
-              <Lock className="w-5 h-5 text-[#0891b2] flex-shrink-0 mt-0.5" />
+              <Lock className="w-4 h-4 text-[#0891b2] shrink-0 mt-0.5" strokeWidth={1.5} />
               <div>
-                <p className="text-sm text-[#0c282d] font-bold mb-1">
-                  Authorized Access Only
+                <p className="text-xs text-slate-900 font-medium mb-1">
+                  Authorized access only
                 </p>
-                <p className="text-xs text-[#527d85] font-medium">
-                  Only pre-authorized Google accounts can access this admin panel. 
-                  Contact the administrator if you need access.
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Only pre-authorized Google accounts can access this admin panel. Contact the administrator if you need access.
                 </p>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Footer */}
-        <p className="text-center text-[#527d85] text-sm mt-6 font-semibold">
+        <p className="text-center text-slate-500 text-xs mt-6">
           Protected by Google OAuth 2.0
         </p>
-      </motion.div>
+      </div>
     </div>
   );
 }

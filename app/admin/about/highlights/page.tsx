@@ -1,9 +1,24 @@
 'use client';
 
 import { useState } from 'react';
-import { motion } from 'motion/react';
 import useSWR from 'swr';
-import { Star, Plus, Save, Loader2 } from 'lucide-react';
+import {
+  Star,
+  Plus,
+  Save,
+  Loader2,
+  Code,
+  Code2,
+  Plane,
+  Mountain,
+  GraduationCap,
+  Briefcase,
+  Trophy,
+  Target,
+  Heart,
+  type LucideIcon,
+} from 'lucide-react';
+import { toast } from 'sonner';
 import { DataTable, type Column } from '@/components/admin/DataTable';
 import { DeleteDialog } from '@/components/admin/DeleteDialog';
 import { AboutService } from '@/lib/services/about';
@@ -46,8 +61,9 @@ export default function HighlightsPage() {
       await AboutService.deleteHighlight(deleteId);
       mutate(highlights.filter(h => h.id !== deleteId), false);
       setDeleteId(null);
-    } catch (error) {
-      alert('Failed to delete highlight');
+      toast.success('Highlight deleted');
+    } catch {
+      toast.error('Failed to delete highlight');
     }
   };
 
@@ -71,8 +87,9 @@ export default function HighlightsPage() {
 
       await mutate();
       resetForm();
-    } catch (error) {
-      alert('Failed to save highlight');
+      toast.success(editingId ? 'Highlight updated' : 'Highlight created');
+    } catch {
+      toast.error('Failed to save highlight');
     } finally {
       setSaving(false);
     }
@@ -89,25 +106,39 @@ export default function HighlightsPage() {
     setIsFormOpen(false);
   };
 
+  const getIcon = (iconName: string): LucideIcon => {
+    const iconMap: Record<string, LucideIcon> = {
+      Code, Code2, Plane, Mountain, GraduationCap, Briefcase, Trophy, Target, Heart, Star,
+    };
+    return iconMap[iconName] || Star;
+  };
+
   const columns: Column<Highlight>[] = [
     {
       key: 'icon',
       label: 'Icon',
-      render: (highlight: Highlight) => <span className="text-2xl">{highlight.icon}</span>,
+      render: (highlight: Highlight) => {
+        const Icon = getIcon(highlight.icon);
+        return (
+          <div className="w-8 h-8 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-[#0891b2]">
+            <Icon className="w-4 h-4" strokeWidth={1.5} />
+          </div>
+        );
+      },
     },
     { key: 'label', label: 'Label' },
     {
       key: 'value',
       label: 'Value',
-      render: (highlight: Highlight) => <span className="text-[#0c282d] font-bold">{highlight.value}</span>,
+      render: (highlight: Highlight) => <span className="text-slate-900 font-medium tabular-nums">{highlight.value}</span>,
     },
   ];
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-4">
-        <Loader2 className="w-8 h-8 animate-spin text-yellow-500" />
-        <p className="text-sm text-muted-foreground animate-pulse">Loading highlights...</p>
+      <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-3">
+        <Loader2 className="w-8 h-8 animate-spin text-[#0891b2]" />
+        <p className="text-sm text-slate-500">Loading highlights</p>
       </div>
     );
   }
@@ -116,61 +147,57 @@ export default function HighlightsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-lg bg-yellow-500/10 border border-yellow-500/20 flex items-center justify-center">
-            <Star className="w-6 h-6 text-yellow-500" />
+          <div className="w-11 h-11 rounded-xl bg-white border border-slate-200 flex items-center justify-center">
+            <Star className="w-5 h-5 text-[#0891b2]" strokeWidth={1.5} />
           </div>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-[#0c282d]">Highlights</h1>
-            <p className="text-sm text-muted-foreground">Showcase your key achievements and statistics</p>
+            <h1 className="text-2xl font-medium tracking-tight text-slate-900">Highlights</h1>
+            <p className="text-sm text-slate-500">Showcase your key achievements and statistics</p>
           </div>
         </div>
 
-        <Button onClick={() => setIsFormOpen(true)} className="bg-[#6FD4E1] hover:bg-[#B9E7E6] text-[#0c282d] font-bold shadow-sm">
-          <Plus className="w-4 h-4 mr-2" /> Add Highlight
+        <Button onClick={() => setIsFormOpen(true)} className="bg-[#0891b2] hover:bg-[#0e7490] text-white font-medium">
+          <Plus className="w-4 h-4 mr-2" strokeWidth={1.5} /> Add highlight
         </Button>
       </div>
 
       {isFormOpen && (
-        <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }}>
-          <Card className="bg-white border border-[#B9E7E6] shadow-sm text-[#0c282d]">
-            <CardHeader className="border-b border-[#B9E7E6] pb-4">
-              <CardTitle className="text-lg text-[#0c282d] font-bold">{editingId ? 'Edit Highlight' : 'Add New Highlight'}</CardTitle>
-            </CardHeader>
-            <CardContent className="pt-6">
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div className="space-y-2">
-                    <Label className="text-[#0c282d] font-bold">Icon (Lucide/Emoji)</Label>
-                    <Input value={formData.icon} onChange={(e) => setFormData({ ...formData, icon: e.target.value })} required className="bg-white border border-[#B9E7E6] text-[#0c282d]" placeholder="GraduationCap, Briefcase..." />
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-[#0c282d] font-bold">Label</Label>
-                    <Input value={formData.label} onChange={(e) => setFormData({ ...formData, label: e.target.value })} required className="bg-white border border-[#B9E7E6] text-[#0c282d]" placeholder="Education" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-[#0c282d] font-bold">Value</Label>
-                    <Input value={formData.value} onChange={(e) => setFormData({ ...formData, value: e.target.value })} required className="bg-white border border-[#B9E7E6] text-[#0c282d]" placeholder="Bachelor's" />
-                  </div>
+        <Card className="bg-white border border-slate-200 shadow-none text-slate-900">
+          <CardHeader className="border-b border-slate-200 pb-4">
+            <CardTitle className="text-base font-medium">{editingId ? 'Edit highlight' : 'Add new highlight'}</CardTitle>
+          </CardHeader>
+          <CardContent className="pt-6">
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="space-y-2">
+                  <Label>Icon (Lucide name)</Label>
+                  <Input value={formData.icon} onChange={(e) => setFormData({ ...formData, icon: e.target.value })} required className="border-slate-200" placeholder="GraduationCap, Briefcase" />
                 </div>
+                <div className="space-y-2">
+                  <Label>Label</Label>
+                  <Input value={formData.label} onChange={(e) => setFormData({ ...formData, label: e.target.value })} required className="border-slate-200" placeholder="Education" />
+                </div>
+                <div className="space-y-2">
+                  <Label>Value</Label>
+                  <Input value={formData.value} onChange={(e) => setFormData({ ...formData, value: e.target.value })} required className="border-slate-200" placeholder="Bachelor's" />
+                </div>
+              </div>
 
-                <div className="flex justify-end gap-3 pt-4">
-                  <Button type="button" variant="ghost" onClick={resetForm} className="text-[#527d85] hover:text-[#0c282d] hover:bg-[#E2F4F3] font-bold">
-                    Cancel
-                  </Button>
-                  <Button type="submit" disabled={saving} className="bg-[#6FD4E1] hover:bg-[#B9E7E6] text-[#0c282d] font-bold shadow-sm">
-                    {saving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
-                    {editingId ? 'Update' : 'Create'}
-                  </Button>
-                </div>
-              </form>
-            </CardContent>
-          </Card>
-        </motion.div>
+              <div className="flex justify-end gap-3 pt-4">
+                <Button type="button" variant="ghost" onClick={resetForm}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={saving} className="bg-[#0891b2] hover:bg-[#0e7490] text-white font-medium">
+                  {saving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" strokeWidth={1.5} />}
+                  {editingId ? 'Update' : 'Create'}
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
       )}
 
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-        <DataTable data={highlights} columns={columns} onEdit={handleEdit} onDelete={(highlight) => setDeleteId(highlight.id)} />
-      </motion.div>
+      <DataTable data={highlights} columns={columns} onEdit={handleEdit} onDelete={(highlight) => setDeleteId(highlight.id)} />
 
       <DeleteDialog
         isOpen={!!deleteId}

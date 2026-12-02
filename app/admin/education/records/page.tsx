@@ -1,9 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { motion } from 'motion/react';
 import useSWR from 'swr';
 import { GraduationCap, Plus, Save, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
 import { DataTable } from '@/components/admin/DataTable';
 import { DeleteDialog } from '@/components/admin/DeleteDialog';
 import { EducationService } from '@/lib/services/education';
@@ -65,8 +65,9 @@ export default function EducationRecordsPage() {
       await mutate();
       setIsFormOpen(false);
       setEditingRecord(null);
-    } catch (error) {
-      alert('Failed to save education record');
+      toast.success(editingRecord ? 'Education record updated' : 'Education record created');
+    } catch {
+      toast.error('Failed to save education record');
     } finally {
       setSaving(false);
     }
@@ -81,8 +82,9 @@ export default function EducationRecordsPage() {
       try {
         await EducationService.deleteEducationRecord(deleteTarget.id);
         mutate(educationRecords.filter((record) => record.id !== deleteTarget.id), false);
-      } catch (error) {
-        alert('Failed to delete record');
+        toast.success('Education record deleted');
+      } catch {
+        toast.error('Failed to delete record');
       } finally {
         setDeleteTarget(null);
       }
@@ -96,8 +98,8 @@ export default function EducationRecordsPage() {
       sortable: true,
       render: (item: Education) => (
         <div>
-          <div className="font-bold text-[#0c282d]">{item.degree}</div>
-          <div className="text-sm text-muted-foreground">{item.institution}</div>
+          <div className="font-medium text-slate-900">{item.degree}</div>
+          <div className="text-xs text-slate-500">{item.institution}</div>
         </div>
       ),
     },
@@ -108,10 +110,10 @@ export default function EducationRecordsPage() {
     },
     {
       key: 'gpa',
-      label: 'GPA/Grade',
+      label: 'GPA / Grade',
       sortable: true,
       render: (item: Education) => (
-        <span className="inline-flex items-center px-2 py-1 rounded-full bg-green-500/10 border border-green-500/20 text-green-400 font-medium text-xs">
+        <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 font-mono tabular-nums text-xs">
           {item.gpa}
         </span>
       ),
@@ -120,9 +122,9 @@ export default function EducationRecordsPage() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-4">
-        <Loader2 className="w-8 h-8 animate-spin text-purple-500" />
-        <p className="text-sm text-muted-foreground animate-pulse">Loading education records...</p>
+      <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-3">
+        <Loader2 className="w-8 h-8 animate-spin text-[#0891b2]" />
+        <p className="text-sm text-slate-500">Loading education records</p>
       </div>
     );
   }
@@ -131,80 +133,76 @@ export default function EducationRecordsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-[#E2F4F3] border border-[#B9E7E6] flex items-center justify-center shadow-sm">
-            <GraduationCap className="w-6 h-6 text-[#0891b2]" />
+          <div className="w-11 h-11 rounded-xl bg-white border border-slate-200 flex items-center justify-center">
+            <GraduationCap className="w-5 h-5 text-[#0891b2]" strokeWidth={1.5} />
           </div>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-[#0c282d]">Education Records</h1>
-            <p className="text-sm text-[#527d85] font-medium">Manage your educational background</p>
+            <h1 className="text-2xl font-medium tracking-tight text-slate-900">Education records</h1>
+            <p className="text-sm text-slate-500">Manage your educational background</p>
           </div>
         </div>
 
-        <Button onClick={handleCreate} className="bg-[#6FD4E1] hover:bg-[#B9E7E6] text-[#0c282d] font-bold shadow-sm">
-          <Plus className="w-4 h-4 mr-2" /> Add Education
+        <Button onClick={handleCreate} className="bg-[#0891b2] hover:bg-[#0e7490] text-white font-medium">
+          <Plus className="w-4 h-4 mr-2" strokeWidth={1.5} /> Add education
         </Button>
       </div>
 
       {isFormOpen && (
-        <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }}>
-          <Card className="bg-white border border-[#B9E7E6] shadow-sm text-[#0c282d]">
-            <CardHeader className="border-b border-[#B9E7E6] pb-4">
-              <CardTitle className="text-lg text-[#0c282d] font-bold">{editingRecord ? 'Edit Education' : 'Add New Education'}</CardTitle>
-            </CardHeader>
-            <CardContent className="pt-6">
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label className="text-[#0c282d] font-bold">Degree/Certification</Label>
-                    <Input value={formData.degree} onChange={(e) => setFormData({ ...formData, degree: e.target.value })} required className="bg-white border border-[#B9E7E6] text-[#0c282d] font-medium" placeholder="e.g., Bachelor of Computer Science" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-[#0c282d] font-bold">Institution</Label>
-                    <Input value={formData.institution} onChange={(e) => setFormData({ ...formData, institution: e.target.value })} required className="bg-white border border-[#B9E7E6] text-[#0c282d] font-medium" placeholder="e.g., University of Technology" />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label className="text-[#0c282d] font-bold">Period</Label>
-                    <Input value={formData.period} onChange={(e) => setFormData({ ...formData, period: e.target.value })} required className="bg-white border border-[#B9E7E6] text-[#0c282d] font-medium" placeholder="e.g., 2020 - 2024" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-[#0c282d] font-bold">GPA/Grade</Label>
-                    <Input value={formData.gpa} onChange={(e) => setFormData({ ...formData, gpa: e.target.value })} required className="bg-white border border-[#B9E7E6] text-[#0c282d] font-medium" placeholder="e.g., 3.85" />
-                  </div>
-                </div>
-
+        <Card className="bg-white border border-slate-200 shadow-none text-slate-900">
+          <CardHeader className="border-b border-slate-200 pb-4">
+            <CardTitle className="text-base font-medium">{editingRecord ? 'Edit education' : 'Add new education'}</CardTitle>
+          </CardHeader>
+          <CardContent className="pt-6">
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label className="text-[#0c282d] font-bold">Description (Optional)</Label>
-                  <Textarea value={formData.description || ''} onChange={(e) => setFormData({ ...formData, description: e.target.value })} rows={3} className="bg-white border border-[#B9E7E6] text-[#0c282d] font-medium resize-none" placeholder="Additional details..." />
+                  <Label>Degree / certification</Label>
+                  <Input value={formData.degree} onChange={(e) => setFormData({ ...formData, degree: e.target.value })} required className="border-slate-200" placeholder="Bachelor of Computer Science" />
                 </div>
+                <div className="space-y-2">
+                  <Label>Institution</Label>
+                  <Input value={formData.institution} onChange={(e) => setFormData({ ...formData, institution: e.target.value })} required className="border-slate-200" placeholder="University of Technology" />
+                </div>
+              </div>
 
-                <div className="flex justify-end gap-3 pt-4">
-                  <Button type="button" variant="ghost" onClick={() => setIsFormOpen(false)} className="text-[#527d85] hover:text-[#0c282d] hover:bg-[#E2F4F3] font-bold">
-                    Cancel
-                  </Button>
-                  <Button type="submit" disabled={saving} className="bg-[#6FD4E1] hover:bg-[#B9E7E6] text-[#0c282d] font-bold shadow-sm">
-                    {saving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
-                    {editingRecord ? 'Update' : 'Create'}
-                  </Button>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Period</Label>
+                  <Input value={formData.period} onChange={(e) => setFormData({ ...formData, period: e.target.value })} required className="border-slate-200" placeholder="2020 - 2024" />
                 </div>
-              </form>
-            </CardContent>
-          </Card>
-        </motion.div>
+                <div className="space-y-2">
+                  <Label>GPA / grade</Label>
+                  <Input value={formData.gpa} onChange={(e) => setFormData({ ...formData, gpa: e.target.value })} required className="border-slate-200" placeholder="3.85" />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Description (optional)</Label>
+                <Textarea value={formData.description || ''} onChange={(e) => setFormData({ ...formData, description: e.target.value })} rows={3} className="border-slate-200 resize-none" placeholder="Additional details" />
+              </div>
+
+              <div className="flex justify-end gap-3 pt-4">
+                <Button type="button" variant="ghost" onClick={() => setIsFormOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={saving} className="bg-[#0891b2] hover:bg-[#0e7490] text-white font-medium">
+                  {saving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" strokeWidth={1.5} />}
+                  {editingRecord ? 'Update' : 'Create'}
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
       )}
 
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-        <DataTable
-          data={educationRecords}
-          columns={columns}
-          onEdit={handleEdit}
-          onDelete={handleDelete}
-          searchPlaceholder="Search education records..."
-          emptyMessage="No education records found. Add your first record!"
-        />
-      </motion.div>
+      <DataTable
+        data={educationRecords}
+        columns={columns}
+        onEdit={handleEdit}
+        onDelete={handleDelete}
+        searchPlaceholder="Search education records"
+        emptyMessage="No education records found"
+      />
 
       <DeleteDialog
         isOpen={!!deleteTarget}

@@ -2,12 +2,13 @@
 
 import { useState } from 'react';
 import useSWR from 'swr';
-import { Plus, X, Save, Loader2, MapPin, Camera, Calendar, Upload, Link, Image as ImageIcon } from 'lucide-react';
+import { Plus, Save, Loader2, MapPin, Camera, Calendar, Upload, Link, Image as ImageIcon } from 'lucide-react';
+import { toast } from 'sonner';
 import { DataTable } from '@/components/admin/DataTable';
 import { DeleteDialog } from '@/components/admin/DeleteDialog';
 import { ImageUpload } from '@/components/admin/ImageUpload';
 import { galleryApi, MissionPhoto } from '@/lib/services/gallery';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -39,12 +40,12 @@ export default function GalleryPage() {
     if (submitting || isUploading) return;
 
     const missing: string[] = [];
-    if (!formData.image) missing.push('Foto (Image)');
-    if (!formData.location?.trim()) missing.push('Location (Nama Tempat)');
-    if (!formData.date) missing.push('Date (Tanggal)');
+    if (!formData.image) missing.push('Image');
+    if (!formData.location?.trim()) missing.push('Location');
+    if (!formData.date) missing.push('Date');
 
     if (missing.length > 0) {
-      alert(`Mohon lengkapi field berikut: ${missing.join(', ')}`);
+      toast.error(`Please complete: ${missing.join(', ')}`);
       return;
     }
 
@@ -65,9 +66,10 @@ export default function GalleryPage() {
       }
       await mutate();
       closeForm();
+      toast.success(editingPhoto ? 'Photo updated' : 'Photo added');
     } catch (err) {
       console.error('Error saving photo:', err);
-      alert('Failed to save photo');
+      toast.error('Failed to save photo');
     } finally {
       setSubmitting(false);
     }
@@ -80,9 +82,10 @@ export default function GalleryPage() {
       await galleryApi.delete(deleteTarget.id);
       await mutate(photos.filter(p => p.id !== deleteTarget.id), false);
       setDeleteTarget(null);
+      toast.success('Photo deleted');
     } catch (err) {
       console.error('Error deleting photo:', err);
-      alert('Failed to delete photo');
+      toast.error('Failed to delete photo');
     }
   };
 
@@ -135,7 +138,7 @@ export default function GalleryPage() {
       key: 'image' as keyof MissionPhoto,
       label: 'Image',
       render: (item: MissionPhoto) => (
-        <div className="w-16 h-16 rounded-lg overflow-hidden bg-white border border-[#B9E7E6] relative border border-[#B9E7E6]">
+        <div className="w-14 h-14 rounded-lg overflow-hidden bg-slate-100 border border-slate-200 relative">
           <Image
             src={item.image}
             alt="Mission photo"
@@ -153,27 +156,27 @@ export default function GalleryPage() {
       label: 'Location',
       render: (item: MissionPhoto) => (
         <div className="flex items-center gap-2">
-          <MapPin className="w-4 h-4 text-cyan-400" />
-          <span className="font-bold text-[#0c282d]">{item.location}</span>
+          <MapPin className="w-4 h-4 text-[#0891b2]" strokeWidth={1.5} />
+          <span className="font-medium text-slate-900">{item.location}</span>
         </div>
       ),
     },
     {
       key: 'coordinates' as keyof MissionPhoto,
       label: 'Coordinates',
-      render: (item: MissionPhoto) => <span className="text-[#1e4a52]">{item.coordinates}</span>,
+      render: (item: MissionPhoto) => <span className="text-slate-600 font-mono text-xs tabular-nums">{item.coordinates}</span>,
     },
     {
       key: 'altitude' as keyof MissionPhoto,
       label: 'Altitude',
-      render: (item: MissionPhoto) => <span className="text-[#1e4a52]">{item.altitude}</span>,
+      render: (item: MissionPhoto) => <span className="text-slate-600 font-mono text-xs tabular-nums">{item.altitude}</span>,
     },
     {
       key: 'date' as keyof MissionPhoto,
       label: 'Date',
       render: (item: MissionPhoto) => (
-        <div className="flex items-center gap-2 text-[#1e4a52]">
-          <Calendar className="w-4 h-4 text-orange-400" />
+        <div className="flex items-center gap-2 text-slate-600 font-mono text-xs tabular-nums">
+          <Calendar className="w-4 h-4 text-[#0891b2]" strokeWidth={1.5} />
           <span>{new Date(item.date).toLocaleDateString()}</span>
         </div>
       ),
@@ -182,8 +185,8 @@ export default function GalleryPage() {
       key: 'camera' as keyof MissionPhoto,
       label: 'Camera',
       render: (item: MissionPhoto) => (
-        <div className="flex items-center gap-2 text-[#1e4a52]">
-          <Camera className="w-4 h-4 text-purple-400" />
+        <div className="flex items-center gap-2 text-slate-600 text-xs">
+          <Camera className="w-4 h-4 text-[#0891b2]" strokeWidth={1.5} />
           <span>{item.camera}</span>
         </div>
       ),
@@ -192,9 +195,9 @@ export default function GalleryPage() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-4">
-        <Loader2 className="w-8 h-8 animate-spin text-cyan-500" />
-        <p className="text-sm text-muted-foreground animate-pulse">Loading gallery...</p>
+      <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-3">
+        <Loader2 className="w-8 h-8 animate-spin text-[#0891b2]" />
+        <p className="text-sm text-slate-500">Loading gallery</p>
       </div>
     );
   }
@@ -202,7 +205,7 @@ export default function GalleryPage() {
   if (error) {
     return (
       <div className="flex items-center justify-center py-12">
-        <div className="text-red-400">Failed to load gallery photos.</div>
+        <div className="text-red-700 text-sm">Failed to load gallery photos</div>
       </div>
     );
   }
@@ -211,26 +214,26 @@ export default function GalleryPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-[#E2F4F3] border border-[#B9E7E6] flex items-center justify-center shadow-sm">
-            <ImageIcon className="w-6 h-6 text-[#0891b2]" />
+          <div className="w-11 h-11 rounded-xl bg-white border border-slate-200 flex items-center justify-center">
+            <ImageIcon className="w-5 h-5 text-[#0891b2]" strokeWidth={1.5} />
           </div>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-[#0c282d]">Gallery Management</h1>
-            <p className="text-sm text-[#527d85] font-medium">Manage mission photos and metadata</p>
+            <h1 className="text-2xl font-medium tracking-tight text-slate-900">Gallery management</h1>
+            <p className="text-sm text-slate-500">Manage mission photos and metadata</p>
           </div>
         </div>
 
-        <Button onClick={() => openForm()} className="bg-[#6FD4E1] hover:bg-[#B9E7E6] text-[#0c282d] font-bold shadow-sm">
-          <Plus className="w-4 h-4 mr-2" /> Add Photo
+        <Button onClick={() => openForm()} className="bg-[#0891b2] hover:bg-[#0e7490] text-white font-medium">
+          <Plus className="w-4 h-4 mr-2" strokeWidth={1.5} /> Add photo
         </Button>
       </div>
 
       <AnimatePresence>
         {isFormOpen && (
-          <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
-            <Card className="bg-white border border-[#B9E7E6] shadow-sm text-[#0c282d]">
-              <CardHeader className="border-b border-[#B9E7E6] pb-4">
-                <CardTitle className="text-lg">{editingPhoto ? 'Edit Mission Photo' : 'Add New Mission Photo'}</CardTitle>
+          <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.18 }}>
+            <Card className="bg-white border border-slate-200 shadow-none text-slate-900">
+              <CardHeader className="border-b border-slate-200 pb-4">
+                <CardTitle className="text-base font-medium">{editingPhoto ? 'Edit mission photo' : 'Add mission photo'}</CardTitle>
               </CardHeader>
               <CardContent className="pt-6">
                 <form onSubmit={handleSubmit} className="space-y-4">
@@ -243,18 +246,18 @@ export default function GalleryPage() {
                           variant="outline"
                           size="sm"
                           onClick={() => setImageUploadMode('url')}
-                          className={`flex-1 ${imageUploadMode === 'url' ? 'bg-cyan-500/20 text-cyan-400 border-cyan-500/50' : 'bg-white border border-[#B9E7E6] text-[#527d85] border-[#B9E7E6] hover:bg-[#E2F4F3]/40'}`}
+                          className={`flex-1 ${imageUploadMode === 'url' ? 'bg-slate-900 text-white border-slate-900' : 'border-slate-200 text-slate-600'}`}
                         >
-                          <Link className="w-4 h-4 mr-2" /> URL
+                          <Link className="w-4 h-4 mr-1.5" strokeWidth={1.5} /> URL
                         </Button>
                         <Button
                           type="button"
                           variant="outline"
                           size="sm"
                           onClick={() => setImageUploadMode('upload')}
-                          className={`flex-1 ${imageUploadMode === 'upload' ? 'bg-cyan-500/20 text-cyan-400 border-cyan-500/50' : 'bg-white border border-[#B9E7E6] text-[#527d85] border-[#B9E7E6] hover:bg-[#E2F4F3]/40'}`}
+                          className={`flex-1 ${imageUploadMode === 'upload' ? 'bg-slate-900 text-white border-slate-900' : 'border-slate-200 text-slate-600'}`}
                         >
-                          <Upload className="w-4 h-4 mr-2" /> Upload
+                          <Upload className="w-4 h-4 mr-1.5" strokeWidth={1.5} /> Upload
                         </Button>
                       </div>
 
@@ -264,7 +267,7 @@ export default function GalleryPage() {
                           required
                           value={formData.image}
                           onChange={(e) => setFormData(prev => ({ ...prev, image: e.target.value }))}
-                          className="bg-white border border-[#B9E7E6]"
+                          className="border-slate-200"
                           placeholder="https://example.com/image.jpg"
                         />
                       ) : (
@@ -287,7 +290,7 @@ export default function GalleryPage() {
                         required
                         value={formData.location}
                         onChange={(e) => setFormData(prev => ({ ...prev, location: e.target.value }))}
-                        className="bg-white border border-[#B9E7E6]"
+                        className="border-slate-200"
                         placeholder="Mt. Everest Summit"
                       />
                     </div>
@@ -299,7 +302,7 @@ export default function GalleryPage() {
                         required
                         value={formData.coordinates}
                         onChange={(e) => setFormData(prev => ({ ...prev, coordinates: e.target.value }))}
-                        className="bg-white border border-[#B9E7E6]"
+                        className="border-slate-200"
                         placeholder="27°59'N 86°55'E"
                       />
                     </div>
@@ -311,7 +314,7 @@ export default function GalleryPage() {
                         required
                         value={formData.altitude}
                         onChange={(e) => setFormData(prev => ({ ...prev, altitude: e.target.value }))}
-                        className="bg-white border border-[#B9E7E6]"
+                        className="border-slate-200"
                         placeholder="8848M MSL"
                       />
                     </div>
@@ -323,7 +326,7 @@ export default function GalleryPage() {
                         required
                         value={formData.date}
                         onChange={(e) => setFormData(prev => ({ ...prev, date: e.target.value }))}
-                        className="bg-white border border-[#B9E7E6]"
+                        className="border-slate-200"
                       />
                     </div>
 
@@ -334,7 +337,7 @@ export default function GalleryPage() {
                         required
                         value={formData.camera}
                         onChange={(e) => setFormData(prev => ({ ...prev, camera: e.target.value }))}
-                        className="bg-white border border-[#B9E7E6]"
+                        className="border-slate-200"
                         placeholder="Sony A7III"
                       />
                     </div>
@@ -346,18 +349,18 @@ export default function GalleryPage() {
                         required
                         value={formData.heading}
                         onChange={(e) => setFormData(prev => ({ ...prev, heading: e.target.value }))}
-                        className="bg-white border border-[#B9E7E6]"
+                        className="border-slate-200"
                         placeholder="045°"
                       />
                     </div>
                   </div>
 
                   <div className="flex justify-end gap-3 pt-4">
-                    <Button type="button" variant="ghost" onClick={closeForm} className="text-[#527d85] hover:text-[#0c282d] hover:bg-[#E2F4F3] font-bold">
+                    <Button type="button" variant="ghost" onClick={closeForm}>
                       Cancel
                     </Button>
-                    <Button type="submit" disabled={submitting || isUploading} className="bg-[#6FD4E1] hover:bg-[#B9E7E6] text-[#0c282d] font-bold shadow-sm">
-                      {(submitting || isUploading) ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
+                    <Button type="submit" disabled={submitting || isUploading} className="bg-[#0891b2] hover:bg-[#0e7490] text-white font-medium">
+                      {(submitting || isUploading) ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" strokeWidth={1.5} />}
                       {editingPhoto ? 'Update' : 'Create'}
                     </Button>
                   </div>
@@ -368,18 +371,14 @@ export default function GalleryPage() {
         )}
       </AnimatePresence>
 
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
-        <div className="bg-white border border-[#B9E7E6] shadow-sm text-[#0c282d] rounded-2xl p-6">
-          <DataTable
-            data={photos}
-            columns={columns}
-            onEdit={openForm}
-            onDelete={(item) => setDeleteTarget(item)}
-            searchPlaceholder="Search mission photos..."
-            emptyMessage="No mission photos found"
-          />
-        </div>
-      </motion.div>
+      <DataTable
+        data={photos}
+        columns={columns}
+        onEdit={openForm}
+        onDelete={(item) => setDeleteTarget(item)}
+        searchPlaceholder="Search mission photos"
+        emptyMessage="No mission photos found"
+      />
 
       <DeleteDialog
         isOpen={!!deleteTarget}

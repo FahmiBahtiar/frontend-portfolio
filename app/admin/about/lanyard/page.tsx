@@ -1,11 +1,11 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { motion } from 'motion/react';
-import Image from 'next/image';
 import useSWR from 'swr';
-import { CreditCard, Save, Edit3, Globe, Loader2, X } from 'lucide-react';
+import { CreditCard, Save, Edit3, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
 import { ImageUpload } from '@/components/admin/ImageUpload';
+import { PassportBioFace } from '@/components/features/passport/PassportBioFace';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -124,9 +124,10 @@ export default function LanyardCardPage() {
       
       await mutate();
       setIsEditing(false);
+      toast.success('Passport card updated');
     } catch (err) {
       console.error(err);
-      alert('Failed to save lanyard data');
+      toast.error('Failed to save lanyard data');
     } finally {
       setIsSaving(false);
     }
@@ -178,9 +179,9 @@ export default function LanyardCardPage() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-4">
-        <Loader2 className="w-8 h-8 animate-spin text-purple-500" />
-        <p className="text-sm text-muted-foreground animate-pulse">Loading passport data...</p>
+      <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-3">
+        <Loader2 className="w-8 h-8 animate-spin text-[#0891b2]" />
+        <p className="text-sm text-slate-500">Loading passport data</p>
       </div>
     );
   }
@@ -188,7 +189,7 @@ export default function LanyardCardPage() {
   if (error) {
     return (
       <div className="flex items-center justify-center py-12">
-        <div className="text-red-400">Failed to load passport data.</div>
+        <div className="text-red-700 text-sm">Failed to load passport data</div>
       </div>
     );
   }
@@ -197,12 +198,12 @@ export default function LanyardCardPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-lg bg-purple-500/10 border border-purple-500/20 flex items-center justify-center shadow-lg shadow-purple-500/10">
-            <CreditCard className="w-6 h-6 text-purple-500" />
+          <div className="w-11 h-11 rounded-xl bg-white border border-slate-200 flex items-center justify-center">
+            <CreditCard className="w-5 h-5 text-[#0891b2]" strokeWidth={1.5} />
           </div>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-[#0c282d]">Passport Card</h1>
-            <p className="text-sm text-muted-foreground">Manage your digital portfolio passport</p>
+            <h1 className="text-2xl font-medium tracking-tight text-slate-900">Passport card</h1>
+            <p className="text-sm text-slate-500">Manage your digital portfolio passport</p>
           </div>
         </div>
 
@@ -210,39 +211,38 @@ export default function LanyardCardPage() {
           {!isEditing ? (
             <Button
               onClick={() => setIsEditing(true)}
-              className="bg-purple-600 hover:bg-purple-700 text-white"
+              className="bg-[#0891b2] hover:bg-[#0e7490] text-white font-medium"
             >
-              <Edit3 className="w-4 h-4 mr-2" />
-              Edit Card
+              <Edit3 className="w-4 h-4 mr-2" strokeWidth={1.5} />
+              Edit card
             </Button>
           ) : (
             <>
               <Button
                 variant="ghost"
                 onClick={handleCancel}
-                className="text-[#527d85] hover:text-[#0c282d] hover:bg-[#E2F4F3] font-bold"
               >
                 Cancel
               </Button>
               <Button
                 onClick={handleSubmit}
                 disabled={isSaving || isUploading}
-                className="bg-purple-600 hover:bg-purple-700 text-white"
+                className="bg-[#0891b2] hover:bg-[#0e7490] text-white font-medium"
               >
                 {isUploading ? (
                   <>
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Uploading...
+                    Uploading
                   </>
                 ) : isSaving ? (
                   <>
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Saving...
+                    Saving
                   </>
                 ) : (
                   <>
-                    <Save className="w-4 h-4 mr-2" />
-                    Save Changes
+                    <Save className="w-4 h-4 mr-2" strokeWidth={1.5} />
+                    Save changes
                   </>
                 )}
               </Button>
@@ -252,293 +252,229 @@ export default function LanyardCardPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
-          <Card className="bg-white border border-[#B9E7E6] shadow-sm text-[#0c282d]">
-            <CardHeader className="border-b border-[#B9E7E6] pb-4">
-              <CardTitle className="text-lg">Header Information</CardTitle>
+        <div className="space-y-6">
+          <Card className="bg-white border border-slate-200 shadow-none text-slate-900">
+            <CardHeader className="border-b border-slate-200 pb-4">
+              <CardTitle className="text-base font-medium">Header information</CardTitle>
             </CardHeader>
             <CardContent className="pt-6 space-y-4">
               <div className="space-y-2">
-                <Label>Service Name</Label>
+                <Label htmlFor="lanyard-service-name">Service name</Label>
                 <Input
+                  id="lanyard-service-name"
                   type="text"
                   value={formData?.serviceName ?? ''}
                   onChange={(e) => handleChange('serviceName', e.target.value)}
                   disabled={!isEditing}
-                  className="bg-white border border-[#B9E7E6] disabled:opacity-50"
+                  className="border-slate-200 disabled:opacity-50"
                 />
               </div>
               <div className="space-y-2">
-                <Label>Service Type</Label>
+                <Label htmlFor="lanyard-service-type">Service type</Label>
                 <Input
+                  id="lanyard-service-type"
                   type="text"
                   value={formData?.serviceType ?? ''}
                   onChange={(e) => handleChange('serviceType', e.target.value)}
                   disabled={!isEditing}
-                  className="bg-white border border-[#B9E7E6] disabled:opacity-50"
+                  className="border-slate-200 disabled:opacity-50"
                 />
               </div>
             </CardContent>
           </Card>
 
-          <Card className="bg-white border border-[#B9E7E6] shadow-sm text-[#0c282d]">
-            <CardHeader className="border-b border-[#B9E7E6] pb-4">
-              <CardTitle className="text-lg">Personal Information</CardTitle>
+          <Card className="bg-white border border-slate-200 shadow-none text-slate-900">
+            <CardHeader className="border-b border-slate-200 pb-4">
+              <CardTitle className="text-base font-medium">Personal information</CardTitle>
             </CardHeader>
             <CardContent className="pt-6 space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label>Type</Label>
+                  <Label htmlFor="lanyard-type">Type</Label>
                   <Input
+                    id="lanyard-type"
                     type="text"
                     value={formData?.type ?? ''}
                     onChange={(e) => handleChange('type', e.target.value)}
                     disabled={!isEditing}
-                    className="bg-white border border-[#B9E7E6] disabled:opacity-50"
+                    className="border-slate-200 disabled:opacity-50"
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Country Code</Label>
+                  <Label htmlFor="lanyard-country-code">Country code</Label>
                   <Input
+                    id="lanyard-country-code"
                     type="text"
                     value={formData?.countryCode ?? ''}
                     onChange={(e) => handleChange('countryCode', e.target.value.toUpperCase())}
                     disabled={!isEditing}
                     maxLength={3}
-                    className="bg-white border border-[#B9E7E6] disabled:opacity-50 uppercase"
+                    className="border-slate-200 disabled:opacity-50 uppercase"
                   />
                 </div>
               </div>
 
               <div className="space-y-2">
-                <Label>Passport No.</Label>
+                <Label htmlFor="lanyard-passport-no">Passport no.</Label>
                 <Input
+                  id="lanyard-passport-no"
                   type="text"
                   value={formData?.passportNo ?? ''}
                   onChange={(e) => handleChange('passportNo', e.target.value.toUpperCase())}
                   disabled={!isEditing}
-                  className="bg-white border border-[#B9E7E6] disabled:opacity-50 uppercase font-mono"
+                  className="border-slate-200 disabled:opacity-50 uppercase font-mono"
                 />
               </div>
 
               <div className="space-y-2">
-                <Label>Surname / Nama Keluarga</Label>
+                <Label htmlFor="lanyard-surname">Surname</Label>
                 <Input
+                  id="lanyard-surname"
                   type="text"
                   value={formData?.surname ?? ''}
                   onChange={(e) => handleChange('surname', e.target.value.toUpperCase())}
                   disabled={!isEditing}
-                  className="bg-white border border-[#B9E7E6] disabled:opacity-50 uppercase"
+                  className="border-slate-200 disabled:opacity-50 uppercase"
                 />
               </div>
 
               <div className="space-y-2">
-                <Label>Given Names / Nama Depan</Label>
+                <Label htmlFor="lanyard-given-names">Given names</Label>
                 <Input
+                  id="lanyard-given-names"
                   type="text"
                   value={formData?.givenNames ?? ''}
                   onChange={(e) => handleChange('givenNames', e.target.value.toUpperCase())}
                   disabled={!isEditing}
-                  className="bg-white border border-[#B9E7E6] disabled:opacity-50 uppercase"
+                  className="border-slate-200 disabled:opacity-50 uppercase"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label>Nationality</Label>
+                  <Label htmlFor="lanyard-nationality">Nationality</Label>
                   <Input
+                    id="lanyard-nationality"
                     type="text"
                     value={formData?.nationality ?? ''}
                     onChange={(e) => handleChange('nationality', e.target.value)}
                     disabled={!isEditing}
-                    className="bg-white border border-[#B9E7E6] disabled:opacity-50"
+                    className="border-slate-200 disabled:opacity-50"
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Sex</Label>
+                  <Label htmlFor="lanyard-sex">Sex</Label>
                   <select
+                    id="lanyard-sex"
                     value={formData?.sex ?? 'M'}
                     onChange={(e) => handleChange('sex', e.target.value)}
                     disabled={!isEditing}
-                    className="w-full h-10 px-3 py-2 rounded-md bg-white border border-[#B9E7E6] text-sm text-[#0c282d] focus:outline-none focus:ring-2 focus:ring-purple-500/50 disabled:opacity-50"
+                    className="w-full h-10 px-3 py-2 rounded-lg bg-white border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-[#0891b2] disabled:opacity-50"
                   >
-                    <option value="M" className="bg-white text-[#0c282d]">M / L (Male)</option>
-                    <option value="F" className="bg-white text-[#0c282d]">F / P (Female)</option>
+                    <option value="M">M / L (Male)</option>
+                    <option value="F">F / P (Female)</option>
                   </select>
                 </div>
               </div>
 
               <div className="space-y-2">
-                <Label>Place of Birth</Label>
+                <Label htmlFor="lanyard-place-of-birth">Place of birth</Label>
                 <Input
+                  id="lanyard-place-of-birth"
                   type="text"
                   value={formData?.placeOfBirth ?? ''}
                   onChange={(e) => handleChange('placeOfBirth', e.target.value)}
                   disabled={!isEditing}
-                  className="bg-white border border-[#B9E7E6] disabled:opacity-50"
+                  className="border-slate-200 disabled:opacity-50"
                 />
               </div>
 
               <div className="grid grid-cols-3 gap-4">
                 <div className="space-y-2">
-                  <Label>Date of Birth</Label>
+                  <Label htmlFor="lanyard-date-of-birth">Date of birth</Label>
                   <Input
+                    id="lanyard-date-of-birth"
                     type="text"
                     value={formData?.dateOfBirth ?? ''}
                     onChange={(e) => handleChange('dateOfBirth', e.target.value)}
                     disabled={!isEditing}
                     placeholder="01 JAN 1990"
-                    className="bg-white border border-[#B9E7E6] disabled:opacity-50"
+                    className="border-slate-200 disabled:opacity-50"
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Date of Issue</Label>
+                  <Label htmlFor="lanyard-date-of-issue">Date of issue</Label>
                   <Input
+                    id="lanyard-date-of-issue"
                     type="text"
                     value={formData?.dateOfIssue ?? ''}
                     onChange={(e) => handleChange('dateOfIssue', e.target.value)}
                     disabled={!isEditing}
                     placeholder="01 OCT 2023"
-                    className="bg-white border border-[#B9E7E6] disabled:opacity-50"
+                    className="border-slate-200 disabled:opacity-50"
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Date of Expiry</Label>
+                  <Label htmlFor="lanyard-date-of-expiry">Date of expiry</Label>
                   <Input
+                    id="lanyard-date-of-expiry"
                     type="text"
                     value={formData?.dateOfExpiry ?? ''}
                     onChange={(e) => handleChange('dateOfExpiry', e.target.value)}
                     disabled={!isEditing}
                     placeholder="01 OCT 2033"
-                    className="bg-white border border-[#B9E7E6] disabled:opacity-50"
+                    className="border-slate-200 disabled:opacity-50"
                   />
                 </div>
               </div>
             </CardContent>
           </Card>
-        </motion.div>
+        </div>
 
         <div className="space-y-6">
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
-            <Card className="bg-white border border-[#B9E7E6] shadow-sm text-[#0c282d]">
-              <CardHeader className="border-b border-[#B9E7E6] pb-4">
-                <CardTitle className="text-lg">Photo</CardTitle>
-              </CardHeader>
-              <CardContent className="pt-6 space-y-4">
-                <div className="space-y-2">
-                  <Label>Avatar URL</Label>
-                  <Input
-                    type="text"
-                    value={currentAvatarUrl}
-                    onChange={(e) => handleChange('avatarUrl', e.target.value)}
-                    disabled={!isEditing}
-                    placeholder="https://example.com/avatar.jpg"
-                    className="bg-white border border-[#B9E7E6] disabled:opacity-50"
-                  />
-                </div>
-                <ImageUpload
+          <Card className="bg-white border border-slate-200 shadow-none text-slate-900">
+            <CardHeader className="border-b border-slate-200 pb-4">
+              <CardTitle className="text-base font-medium">Photo</CardTitle>
+            </CardHeader>
+            <CardContent className="pt-6 space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="lanyard-avatar-url">Avatar URL</Label>
+                <Input
+                  id="lanyard-avatar-url"
+                  type="text"
                   value={currentAvatarUrl}
-                  onChange={(url: string) => handleChange('avatarUrl', url)}
-                  label="Upload Photo"
-                  aspectRatio="3/4"
+                  onChange={(e) => handleChange('avatarUrl', e.target.value)}
                   disabled={!isEditing}
-                  onUploadStateChange={handleUploadStateChange}
+                  placeholder="https://example.com/avatar.jpg"
+                  className="border-slate-200 disabled:opacity-50"
                 />
-              </CardContent>
-            </Card>
-          </motion.div>
+              </div>
+              <ImageUpload
+                value={currentAvatarUrl}
+                onChange={(url: string) => handleChange('avatarUrl', url)}
+                label="Upload photo"
+                aspectRatio="3/4"
+                disabled={!isEditing}
+                onUploadStateChange={handleUploadStateChange}
+              />
+            </CardContent>
+          </Card>
 
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
-            <Card className="bg-white border border-[#B9E7E6] shadow-sm text-[#0c282d]">
-              <CardHeader className="border-b border-[#B9E7E6] pb-4">
-                <CardTitle className="text-lg">Preview</CardTitle>
-              </CardHeader>
-              <CardContent className="pt-6">
-                <div 
-                  className="aspect-[1.6/1] rounded-2xl p-6 shadow-xl relative overflow-hidden bg-gradient-to-br from-[#FFFFFF] via-[#E2F4F3] to-[#B9E7E6] text-[#0c282d] border-2 border-[#6FD4E1]"
-                >
-                  <div className="text-center mb-4">
-                    <div className="flex items-center justify-center gap-3 mb-1">
-                      <Globe className="w-6 h-6 text-[#0891b2]" />
-                      <p className="text-xs font-bold tracking-wider">{formData?.serviceName}</p>
-                      <Globe className="w-6 h-6 text-[#0891b2]" />
-                    </div>
-                    <p className="text-[10px] font-semibold tracking-wide">{formData?.serviceType}</p>
-                    <p className="text-[9px] opacity-70">{formData?.passportLabel}</p>
-                  </div>
-
-                  <div className="flex gap-4">
-                    <div className="w-24 h-28 bg-white/40 rounded border-2 border-[#6FD4E1] relative">
-                      {currentAvatarUrl && (
-                        <Image src={currentAvatarUrl} alt="Avatar" fill className="object-cover rounded" />
-                      )}
-                    </div>
-
-                    <div className="flex-1 text-[9px] space-y-1">
-                      <div>
-                        <p className="opacity-60">TYPE / TIPE</p>
-                        <p className="font-semibold text-[#0891b2]">{formData?.type}</p>
-                      </div>
-                      <div>
-                        <p className="opacity-60">COUNTRY CODE</p>
-                        <p className="font-bold">{formData?.countryCode}</p>
-                      </div>
-                      <div>
-                        <p className="opacity-60">PASSPORT NO.</p>
-                        <p className="font-bold font-mono">{formData?.passportNo}</p>
-                      </div>
-                      <div>
-                        <p className="opacity-60">SURNAME / NAMA KELUARGA</p>
-                        <p className="font-bold">{formData?.surname}</p>
-                      </div>
-                      <div>
-                        <p className="opacity-60">GIVEN NAMES / NAMA DEPAN</p>
-                        <p className="font-bold">{formData?.givenNames}</p>
-                      </div>
-                    </div>
-
-                    <div className="w-10 h-10 rounded bg-gradient-to-br from-yellow-400 to-yellow-600 border-2 border-yellow-700 flex items-center justify-center">
-                      <div className="grid grid-cols-3 grid-rows-3 gap-[2px]">
-                        {[...Array(9)].map((_, i) => (
-                          <div key={i} className="w-1 h-1 bg-yellow-900 rounded-sm" />
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="mt-3 grid grid-cols-3 gap-2 text-[8px]">
-                    <div>
-                      <p className="opacity-60">NATIONALITY</p>
-                      <p className="font-semibold">{formData?.nationality}</p>
-                    </div>
-                    <div>
-                      <p className="opacity-60">DATE OF BIRTH</p>
-                      <p className="font-semibold">📅 {formData?.dateOfBirth}</p>
-                    </div>
-                    <div>
-                      <p className="opacity-60">SEX / JENIS KELAMIN</p>
-                      <p className="font-semibold">
-                        {formData?.sex} / {formData?.sex === 'M' ? 'L' : 'P'} 
-                        <span className="ml-1">{formData?.sex === 'M' ? '♂' : '♀'}</span>
-                      </p>
-                    </div>
-                    <div>
-                      <p className="opacity-60">PLACE OF BIRTH</p>
-                      <p className="font-semibold truncate">{formData?.placeOfBirth}</p>
-                    </div>
-                    <div>
-                      <p className="opacity-60">DATE OF ISSUE</p>
-                      <p className="font-semibold">{formData?.dateOfIssue}</p>
-                    </div>
-                    <div>
-                      <p className="opacity-60">DATE OF EXPIRY</p>
-                      <p className="font-semibold">{formData?.dateOfExpiry}</p>
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </motion.div>
+          <Card className="bg-white border border-slate-200 shadow-none text-slate-900">
+            <CardHeader className="border-b border-slate-200 pb-4">
+              <CardTitle className="text-base font-medium">Biographical page preview</CardTitle>
+            </CardHeader>
+            <CardContent className="pt-6 flex justify-center">
+              <div className="w-full max-w-[420px] rounded-2xl border border-[#0c282d]/15 shadow-xs">
+                {formData && (
+                  <PassportBioFace
+                    data={{ ...formData, avatarUrl: currentAvatarUrl }}
+                    showFlipHint={false}
+                  />
+                )}
+              </div>
+            </CardContent>
+          </Card>
         </div>
       </div>
     </div>
