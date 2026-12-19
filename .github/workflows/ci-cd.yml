@@ -57,7 +57,7 @@ jobs:
           set -e
           export HOME=/root
           echo "🚀 Deploying frontend-portfolio on $(hostname)..."
-          TARGET_DIR="${DEPLOY_DIR:-/root/fe_light_ice}"
+          TARGET_DIR="${DEPLOY_DIR:-/home/blimbing/Documents/Projects/fe_light_ice}"
           if [ ! -d "$TARGET_DIR" ]; then
             echo "❌ Target directory $TARGET_DIR does not exist!"
             exit 1
